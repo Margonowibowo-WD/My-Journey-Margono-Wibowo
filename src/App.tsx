@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ListTodo, CheckCircle2, Clock, Layers, BookOpen } from 'lucide-react';
+import { ListTodo, CheckCircle2, Clock, Layers, BookOpen, PieChart } from 'lucide-react';
 import { AppStateData, ScheduledTask, DailyTask, DayReflection, Habit, TimeCategory } from './types';
 import { getInitialAppState, formatDateKey, getOffsetDateString, advanceDeadlineDate } from './utils/initialData';
 import { exportAppStateToExcel, importAppStateFromExcel } from './utils/excelExport';
@@ -88,7 +88,7 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
   const [currentViewMonth, setCurrentViewMonth] = useState<number>(today.getMonth());
   const [currentViewYear, setCurrentViewYear] = useState<number>(today.getFullYear());
-  const [activeFeatureSection, setActiveFeatureSection] = useState<'all' | 'tasks' | 'habit' | 'time' | 'journal'>('all');
+  const [activeFeatureSection, setActiveFeatureSection] = useState<'all' | 'tasks' | 'habit' | 'time' | 'journal' | 'analytics'>('all');
   const selectedDateStr = formatDateKey(selectedDate);
   const pendingDailyCount = appState.dailyTasks.filter(t => t.dateStr === selectedDateStr && !t.completed).length;
 
@@ -928,24 +928,6 @@ export default function App() {
           />
         </motion.div>
 
-        {/* Visualisasi Grafik Analytics: Doughnut & Pie Chart Habit & Time Tracker (Di Atas Kalender) */}
-        <motion.div
-          initial={{ opacity: 0, y: 22 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-30px' }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        >
-          <AnalyticsSection
-            dailyTasks={appState.dailyTasks}
-            habits={appState.habits}
-            timeCategories={appState.timeCategories}
-            timeTracking={appState.timeTracking}
-            currentViewYear={currentViewYear}
-            currentViewMonth={currentViewMonth}
-            selectedDate={selectedDate}
-          />
-        </motion.div>
-
         {/* Calendar Section + Summary Cards */}
         <motion.div
           initial={{ opacity: 0, y: 22 }}
@@ -995,8 +977,8 @@ export default function App() {
               </div>
             </div>
 
-            {/* Segmented Controls: 5 Tab Termasuk Jurnal Pribadi */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1.5 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
+            {/* Segmented Controls: 6 Tab Termasuk Jurnal Pribadi & Grafik Tracker */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
               {/* Tab 1: Tugas (Pekerjaan Saya - Berwarna Indigo Sesuai Blok Terbaru) */}
               <button
                 type="button"
@@ -1101,14 +1083,40 @@ export default function App() {
                 </span>
               </button>
 
-              {/* Tab 5: Tampilkan Semua */}
+              {/* Tab 5: Grafik Doughnut & Pie Chart Tracker */}
+              <button
+                type="button"
+                onClick={() => {
+                  playClickSound(appState.soundEnabled);
+                  setActiveFeatureSection('analytics');
+                }}
+                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                  activeFeatureSection === 'analytics'
+                    ? 'bg-sky-600 text-white shadow-md shadow-sky-500/25 ring-1 ring-sky-400'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
+                }`}
+              >
+                <PieChart className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Grafik Tracker</span>
+                <span
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black shrink-0 ${
+                    activeFeatureSection === 'analytics'
+                      ? 'bg-white/20 text-white'
+                      : 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300'
+                  }`}
+                >
+                  Chart
+                </span>
+              </button>
+
+              {/* Tab 6: Tampilkan Semua */}
               <button
                 type="button"
                 onClick={() => {
                   playClickSound(appState.soundEnabled);
                   setActiveFeatureSection('all');
                 }}
-                className={`col-span-2 sm:col-span-1 py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
                   activeFeatureSection === 'all'
                     ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md ring-1 ring-slate-400'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
@@ -1249,6 +1257,26 @@ export default function App() {
             </motion.div>
           )}
 
+          {activeFeatureSection === 'analytics' && (
+            <motion.div
+              key="feature-section-analytics"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -16 }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <AnalyticsSection
+                dailyTasks={appState.dailyTasks}
+                habits={appState.habits}
+                timeCategories={appState.timeCategories}
+                timeTracking={appState.timeTracking}
+                currentViewYear={currentViewYear}
+                currentViewMonth={currentViewMonth}
+                selectedDate={selectedDate}
+              />
+            </motion.div>
+          )}
+
           {activeFeatureSection === 'all' && (
             <motion.div
               key="feature-section-all"
@@ -1336,6 +1364,15 @@ export default function App() {
                   onOpenBackupModal={() => setIsBackupOpen(true)}
                 />
               </div>
+              <AnalyticsSection
+                dailyTasks={appState.dailyTasks}
+                habits={appState.habits}
+                timeCategories={appState.timeCategories}
+                timeTracking={appState.timeTracking}
+                currentViewYear={currentViewYear}
+                currentViewMonth={currentViewMonth}
+                selectedDate={selectedDate}
+              />
             </motion.div>
           )}
         </AnimatePresence>

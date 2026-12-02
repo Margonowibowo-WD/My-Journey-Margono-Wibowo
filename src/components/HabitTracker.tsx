@@ -61,26 +61,26 @@ export const HabitTracker: React.FC<HabitTrackerProps> = ({
   const habitDailyPct = habits.length > 0 ? Math.round((completedHabitsCount / habits.length) * 100) : 0;
 
   return (
-    <section className="bg-gradient-to-br from-emerald-100/90 via-teal-50/80 to-emerald-50/70 dark:from-emerald-950/60 dark:via-slate-900 dark:to-teal-950/40 rounded-3xl p-5 sm:p-7 shadow-sm border-2 border-emerald-300 dark:border-emerald-700/80 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-emerald-400 dark:hover:border-emerald-600">
+    <section className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/90 dark:border-slate-800 space-y-4 transition-all duration-300 hover:shadow-md">
       {/* Header Utama Section */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b-2 border-emerald-200/80 dark:border-emerald-900/60">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-3 min-w-0">
           <span className="w-1.5 h-10 rounded-full bg-emerald-500 shrink-0" />
-          <div className="w-10 h-10 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
             <Check className="w-5 h-5 stroke-[2.5]" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-800 dark:text-emerald-300">
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
               Pelacak Kebiasaan
             </p>
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
-              Habit Tracker Matrix <span className="text-emerald-700 dark:text-emerald-400 font-semibold text-sm">({monthNames[currentViewMonth]} {currentViewYear})</span>
+              Habit Tracker Matrix <span className="text-slate-500 dark:text-slate-400 font-semibold text-sm">({monthNames[currentViewMonth]} {currentViewYear})</span>
             </h3>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100/90 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-300/80 dark:border-emerald-700 shrink-0">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
             {habits.length} Kebiasaan
           </span>
 
@@ -88,7 +88,7 @@ export const HabitTracker: React.FC<HabitTrackerProps> = ({
           <button
             type="button"
             onClick={() => setIsCollapsed(prev => !prev)}
-            className="px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all flex items-center gap-1.5 border border-emerald-200 dark:border-slate-700 cursor-pointer shadow-xs active:scale-95"
+            className="px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
             title={isCollapsed ? 'Tampilkan Habit Tracker Matrix' : 'Sembunyikan Habit Tracker Matrix'}
           >
             {isCollapsed ? (

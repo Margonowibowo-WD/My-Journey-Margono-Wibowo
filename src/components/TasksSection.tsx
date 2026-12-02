@@ -141,17 +141,17 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
   };
 
   return (
-    <section className="bg-gradient-to-br from-indigo-100/90 via-blue-50/80 to-slate-50/70 dark:from-indigo-950/60 dark:via-slate-900 dark:to-blue-950/40 rounded-3xl shadow-sm border-2 border-indigo-300 dark:border-indigo-700/80 overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-indigo-400 dark:hover:border-indigo-600">
+    <section className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-all duration-300 hover:shadow-md">
       {/* Header Utama Section (Ringkas & Bersih) */}
       <div className="px-5 sm:px-7 pt-5 sm:pt-6 pb-4">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b-2 border-indigo-200/80 dark:border-indigo-900/60">
+        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-1.5 h-10 rounded-full bg-indigo-500 shrink-0" />
-            <div className="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs text-xl">
+            <span className="w-1.5 h-10 rounded-full bg-indigo-600 shrink-0" />
+            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center shrink-0 text-xl">
               📋
             </div>
             <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-indigo-800 dark:text-indigo-300">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-400">
                 Daftar Agenda & Tugas
               </p>
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
@@ -160,14 +160,14 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100/90 dark:bg-indigo-950/90 text-indigo-800 dark:text-indigo-300 border border-indigo-300/80 dark:border-indigo-700 shrink-0">
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
               {myDailyList.length + scheduledTasks.length} Agenda
             </span>
             {/* Tombol Hide / Show dengan status dan animasi transisi halus */}
             <button
               type="button"
               onClick={() => setIsCollapsed(prev => !prev)}
-              className="px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all flex items-center gap-1.5 border border-indigo-200 dark:border-slate-700 cursor-pointer shadow-xs active:scale-95"
+              className="px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
               title={isCollapsed ? 'Tampilkan Pekerjaan Saya' : 'Sembunyikan Pekerjaan Saya'}
             >
               {isCollapsed ? (

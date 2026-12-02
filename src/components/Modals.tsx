@@ -762,56 +762,40 @@ export const AffirmationImageModal: React.FC<{
   onRemoveImage: () => void;
 }> = ({ isOpen, currentImage, onClose, onSaveImage, onRemoveImage }) => {
   const [preview, setPreview] = useState<string | null>(currentImage);
+  const [isCompressing, setIsCompressing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [imageSizeKB, setImageSizeKB] = useState<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setPreview(currentImage);
+    setErrorMsg(null);
+    setImageSizeKB(null);
   }, [currentImage, isOpen]);
 
-  const [isCompressing, setIsCompressing] = useState(false);
+  const handleSelectedFile = async (file: File | null | undefined) => {
+    if (!file) return;
+    setErrorMsg(null);
+    setIsCompressing(true);
+    try {
+      const { processImageFileToDataUrl } = await import('../utils/imageStorage');
+      const { dataUrl, sizeKB } = await processImageFileToDataUrl(file);
+      setPreview(dataUrl);
+      setImageSizeKB(sizeKB);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Gagal memproses gambar. Coba pilih file lain.');
+    } finally {
+      setIsCompressing(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files && e.target.files[0];
-    if (file) {
-      setIsCompressing(true);
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const rawUrl = ev.target?.result as string;
-        const img = new Image();
-        img.onload = () => {
-          // Kompresi optimal: max 1000px agar ringan (<80KB) dan bisa disinkronkan ke Google Sheet cloud antar device
-          const maxDim = 1000;
-          let width = img.width;
-          let height = img.height;
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          if (ctx) {
-            ctx.drawImage(img, 0, 0, width, height);
-            const compressed = canvas.toDataURL('image/jpeg', 0.8);
-            setPreview(compressed);
-          } else {
-            setPreview(rawUrl);
-          }
-          setIsCompressing(false);
-        };
-        img.onerror = () => {
-          setPreview(rawUrl);
-          setIsCompressing(false);
-        };
-        img.src = rawUrl;
-      };
-      reader.readAsDataURL(file);
-    }
+    handleSelectedFile(file);
   };
 
   if (!isOpen) return null;
@@ -829,38 +813,80 @@ export const AffirmationImageModal: React.FC<{
         </div>
         <div className="space-y-3 text-xs">
           <p className="text-slate-500 dark:text-slate-400 font-body">
-            Unggah gambar afirmasi pribadi Anda. Teks afirmasi akan tetap ada, dan gambar dapat dilihat dalam popup layar penuh.
+            Unggah gambar afirmasi pribadi Anda. Gambar akan disimpan langsung ke penyimpanan &amp; cache browser (IndexedDB) agar selalu muncul cepat tanpa membebani sinkronisasi cloud.
           </p>
-          <div>
-            <div className="flex items-center justify-between gap-2">
-              <label className="block font-bold text-slate-700 dark:text-slate-300">Pilih Berkas Gambar:</label>
+
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              const file = e.dataTransfer.files?.[0];
+              handleSelectedFile(file);
+            }}
+            className={`p-3.5 rounded-2xl border-2 border-dashed transition-colors ${
+              isDragging
+                ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30'
+                : 'border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40'
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <label className="block font-bold text-slate-700 dark:text-slate-300">Pilih atau Seret File Gambar:</label>
               <button
                 type="button"
-                onClick={() => setPreview('/afirmasi_margono.jpg')}
-                className="text-[11px] font-bold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 underline cursor-pointer"
+                onClick={() => {
+                  setErrorMsg(null);
+                  setImageSizeKB(null);
+                  setPreview('/afirmasi_margono.jpg');
+                }}
+                className="text-[11px] font-bold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white underline cursor-pointer"
               >
-                Gunakan Poster Utama Bawaan
+                Gunakan Poster Bawaan
               </button>
             </div>
             <input
+              ref={fileInputRef}
               type="file"
               accept="image/*"
               onChange={handleFileChange}
-              className="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 dark:file:bg-emerald-950/80 file:text-emerald-700 dark:file:text-emerald-300 hover:file:bg-emerald-100 cursor-pointer"
+              className="block w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-200 dark:file:bg-slate-700 file:text-slate-800 dark:file:text-slate-100 hover:file:bg-slate-300 dark:hover:file:bg-slate-600 cursor-pointer"
             />
           </div>
+
+          {errorMsg && (
+            <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-[11px] font-semibold">
+              ⚠️ {errorMsg}
+            </div>
+          )}
+
           {isCompressing && (
-            <p className="text-[11px] text-sky-600 dark:text-sky-400 flex items-center gap-1.5 animate-pulse font-medium">
-              <span>⏳</span> Mengoptimalkan resolusi gambar agar ringan disinkronkan antar perangkat...
+            <p className="text-[11px] text-sky-600 dark:text-sky-400 flex items-center gap-1.5 font-medium">
+              <span>⏳</span> Memproses gambar &amp; menyiapkan penyimpanan cache browser...
             </p>
           )}
-          {preview && (
+
+          {preview ? (
             <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 text-center">
-              <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-2">Pratinjau Gambar:</p>
-              <img src={preview} alt="Pratinjau" className="max-h-48 mx-auto object-contain rounded-xl border border-slate-200 dark:border-slate-600 shadow-sm" />
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 mt-2 font-medium">
-                ✓ Format optimal & siap disinkronkan otomatis ke Google Sheet
+              <p className="text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-2">
+                Pratinjau Gambar {imageSizeKB ? `(${imageSizeKB} KB)` : ''}:
               </p>
+              <img
+                src={preview}
+                alt="Pratinjau Gambar Afirmasi"
+                onError={() => setErrorMsg('Pratinjau gambar gagal dimuat. Silakan pilih file gambar lain.')}
+                className="max-h-48 mx-auto object-contain rounded-xl border border-slate-200 dark:border-slate-600 shadow-sm bg-white"
+              />
+              <p className="text-[10px] text-emerald-700 dark:text-emerald-400 mt-2 font-medium">
+                ✓ Siap disimpan ke Penyimpanan &amp; Cache Browser (IndexedDB)
+              </p>
+            </div>
+          ) : (
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 text-center text-slate-400 text-[11px]">
+              Belum ada gambar dipilih. Pilih file dari perangkat Anda atau klik &quot;Gunakan Poster Bawaan&quot;.
             </div>
           )}
         </div>
@@ -875,11 +901,11 @@ export const AffirmationImageModal: React.FC<{
               Batal
             </button>
             <button
-              disabled={isCompressing}
+              disabled={isCompressing || !preview}
               onClick={() => {
                 if (preview && !isCompressing) onSaveImage(preview);
               }}
-              className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold text-xs shadow-md shadow-emerald-500/20 active:scale-95 cursor-pointer"
+              className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-emerald-600 dark:hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-xs shadow-sm cursor-pointer transition-colors"
             >
               {isCompressing ? 'Memproses...' : 'Simpan Gambar'}
             </button>
@@ -897,27 +923,56 @@ export const LightboxModal: React.FC<{
   onClose: () => void;
   onOpenManage: () => void;
 }> = ({ isOpen, imageSrc, onClose, onOpenManage }) => {
+  const [imgLoadFailed, setImgLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setImgLoadFailed(false);
+  }, [imageSrc, isOpen]);
+
   if (!isOpen || !imageSrc) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/90 image-lightbox-modal">
-      <div className="relative bg-slate-900 border border-white/20 rounded-3xl overflow-hidden max-w-[94vw] max-h-[92vh] w-full h-full flex flex-col shadow-2xl animate-pop-check">
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-slate-900/80 backdrop-blur-md">
-          <div className="flex items-center gap-2.5">
-            <span className="w-3 h-3 rounded-full bg-emerald-400 animate-pulse" />
-            <h3 className="text-sm sm:text-base font-bold text-white tracking-wide">Gambar Afirmasi Margono Wibowo</h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/90 image-lightbox-modal" onClick={onClose}>
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative bg-slate-900 border border-white/15 rounded-3xl overflow-hidden max-w-[94vw] max-h-[92vh] w-full h-full flex flex-col shadow-2xl"
+      >
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10 bg-slate-900/90 backdrop-blur-md">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <h3 className="text-sm sm:text-base font-bold text-white tracking-wide truncate">Gambar Afirmasi Margono Wibowo</h3>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={onOpenManage} className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all cursor-pointer">
+          <div className="flex items-center gap-2 shrink-0">
+            <button onClick={onOpenManage} className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors cursor-pointer">
               Ganti Gambar
             </button>
-            <button onClick={onClose} className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-all cursor-pointer" title="Tutup">
+            <button onClick={onClose} className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer" title="Tutup">
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
         <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-black/40">
-          <img src={imageSrc} alt="Afirmasi Fullscreen" className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl" />
+          {!imgLoadFailed ? (
+            <img
+              src={imageSrc}
+              alt="Afirmasi Fullscreen"
+              onError={() => setImgLoadFailed(true)}
+              className="max-h-full max-w-full object-contain rounded-2xl shadow-2xl"
+            />
+          ) : (
+            <div className="text-center space-y-3 p-6 rounded-2xl bg-slate-800/80 border border-white/10 max-w-sm">
+              <p className="text-sm font-bold text-white">Gambar tidak dapat ditampilkan</p>
+              <p className="text-xs text-slate-300">
+                File gambar di cache browser mungkin rusak atau belum tersimpan. Silakan unggah ulang gambar afirmasi Anda.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenManage}
+                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer"
+              >
+                Pilih Gambar Baru
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

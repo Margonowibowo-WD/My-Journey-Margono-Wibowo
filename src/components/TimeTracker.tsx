@@ -146,29 +146,29 @@ export const TimeTracker: React.FC<TimeTrackerProps> = ({
   }
 
   return (
-    <section className="bg-gradient-to-br from-purple-100/90 via-violet-50/80 to-indigo-50/70 dark:from-purple-950/60 dark:via-slate-900 dark:to-violet-950/40 rounded-3xl p-5 sm:p-7 shadow-sm border-2 border-purple-300 dark:border-purple-700/80 space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-purple-400 dark:hover:border-purple-600">
+    <section className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/90 dark:border-slate-800 space-y-4 transition-all duration-300 hover:shadow-md">
       {/* Header Utama Section */}
-      <div className="flex items-center justify-between gap-3 pb-3 border-b-2 border-purple-200/80 dark:border-purple-900/60">
+      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-3 min-w-0">
           <span className="w-1.5 h-10 rounded-full bg-violet-500 shrink-0" />
-          <div className="w-10 h-10 rounded-2xl bg-violet-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-10 h-10 rounded-2xl bg-violet-50 dark:bg-violet-950/70 text-violet-600 dark:text-violet-400 border border-violet-200/70 dark:border-violet-800/60 flex items-center justify-center shrink-0">
             <Clock className="w-5 h-5" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-purple-800 dark:text-purple-300">
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-700 dark:text-violet-400">
               Manajemen Waktu
             </p>
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight flex items-center gap-2 flex-wrap">
               <span>Time Tracker 24 Jam Pixel</span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-white/90 dark:bg-violet-950/80 text-violet-800 dark:text-violet-300 border border-violet-300 dark:border-violet-800 shadow-2xs">
-                {monthNames[currentViewMonth]} {currentViewYear}
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                ({monthNames[currentViewMonth]} {currentViewYear})
               </span>
             </h3>
           </div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-purple-100/90 dark:bg-purple-950/90 text-purple-800 dark:text-purple-300 border border-purple-300/80 dark:border-purple-700 shrink-0">
+          <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
             {totalFilledHours} Jam Tercatat
           </span>
 
@@ -176,7 +176,7 @@ export const TimeTracker: React.FC<TimeTrackerProps> = ({
           <button
             type="button"
             onClick={() => setIsCollapsed(prev => !prev)}
-            className="px-3.5 py-1.5 rounded-xl bg-white/90 hover:bg-white dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-all flex items-center gap-1.5 border border-purple-200 dark:border-slate-700 cursor-pointer shadow-xs active:scale-95"
+            className="px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
             title={isCollapsed ? 'Tampilkan Time Tracker 24 Jam Pixel' : 'Sembunyikan Time Tracker 24 Jam Pixel'}
           >
             {isCollapsed ? (

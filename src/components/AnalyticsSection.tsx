@@ -329,36 +329,36 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
   const topHabit = habitSlices[0] || null;
 
   return (
-    <section className="bg-gradient-to-br from-sky-50/70 via-indigo-50/50 to-purple-50/60 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/30 rounded-3xl p-5 sm:p-7 shadow-sm border-2 border-indigo-200/80 dark:border-indigo-800/60 space-y-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-indigo-300/80 dark:hover:border-indigo-700/80">
+    <section className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/90 dark:border-slate-800 space-y-6 transition-all duration-300 hover:shadow-md">
       {/* Header Utama Grafik */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b-2 border-indigo-200/70 dark:border-indigo-900/60">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
         <div className="flex items-center gap-3">
-          <span className="w-1.5 h-11 rounded-full bg-gradient-to-b from-sky-500 to-indigo-600 shrink-0" />
-          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/20">
+          <span className="w-1.5 h-11 rounded-full bg-sky-600 shrink-0" />
+          <div className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center shrink-0">
             <PieIcon className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-400">
-                Analisis Visual & Statistik
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-700 dark:text-sky-400">
+                Analisis Visual &amp; Statistik
               </p>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                {monthNames[currentViewMonth]} {currentViewYear}
+              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                · {monthNames[currentViewMonth]} {currentViewYear}
               </span>
             </div>
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
-              Grafik Doughnut & Pie Chart Tracker
+              Grafik Doughnut &amp; Pie Chart Tracker
             </h3>
           </div>
         </div>
 
         {/* Quick Highlights Summary Badges */}
         <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
-          <div className="px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800/80 shadow-2xs text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+          <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <Clock className="w-3.5 h-3.5 text-sky-500" />
             <span>{totalTimeHours} Jam Tercatat</span>
           </div>
-          <div className="px-3 py-1.5 rounded-xl bg-white/90 dark:bg-slate-800 border border-indigo-200 dark:border-indigo-800/80 shadow-2xs text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+          <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
             <span>{totalHabitCompletions} Ceklis Habit</span>
           </div>

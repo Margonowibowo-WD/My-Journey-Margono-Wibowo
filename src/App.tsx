@@ -7,6 +7,13 @@ import { exportAppStateToExcel, importAppStateFromExcel } from './utils/excelExp
 import { playClickSound, playCelebrationSound, playFanfareSound, initAudioContext } from './utils/audio';
 import { triggerConfetti, triggerSuperConfetti } from './utils/confetti';
 import { fetchNationalHolidays } from './utils/holidays';
+import {
+  BROWSER_IMAGE_MARKER,
+  getImageStatusFlag,
+  loadAffirmationImageFromBrowserStorage,
+  removeAffirmationImageFromBrowserStorage,
+  saveAffirmationImageToBrowserStorage
+} from './utils/imageStorage';
 import { Header } from './components/Header';
 import { Banner } from './components/Banner';
 import { CalendarSection } from './components/CalendarSection';
@@ -38,18 +45,35 @@ export function isMargonoRestTime(): boolean {
   return currentHour >= 18 || currentHour < 6;
 }
 
+function prepareStateForStorageAndCloud(state: AppStateData): AppStateData {
+  if (state.affirmationImage && state.affirmationImage.startsWith('data:')) {
+    return {
+      ...state,
+      affirmationImage: BROWSER_IMAGE_MARKER
+    };
+  }
+  return state;
+}
+
 export default function App() {
   const [appState, setAppState] = useState<AppStateData>(() => {
     const initial = getInitialAppState();
+    const imgStatus = getImageStatusFlag();
     const local = localStorage.getItem('myjourney_margono_db');
     if (local) {
       try {
         const parsed = JSON.parse(local);
         if (parsed && typeof parsed === 'object') {
+          let resolvedInitialImage: string | null = initial.affirmationImage;
+          if (imgStatus === 'removed') {
+            resolvedInitialImage = null;
+          } else if (parsed.affirmationImage && parsed.affirmationImage !== BROWSER_IMAGE_MARKER) {
+            resolvedInitialImage = parsed.affirmationImage;
+          }
           return {
             ...initial,
             ...parsed,
-            affirmationImage: parsed.affirmationImage || initial.affirmationImage,
+            affirmationImage: resolvedInitialImage,
             scheduledTasks: Array.isArray(parsed.scheduledTasks) ? parsed.scheduledTasks : initial.scheduledTasks,
             dailyTasks: Array.isArray(parsed.dailyTasks) ? parsed.dailyTasks : initial.dailyTasks,
             habits: Array.isArray(parsed.habits) ? parsed.habits : initial.habits,
@@ -63,7 +87,10 @@ export default function App() {
         return initial;
       }
     }
-    return initial;
+    return {
+      ...initial,
+      affirmationImage: imgStatus === 'removed' ? null : initial.affirmationImage
+    };
   });
 
   const [themeMode, setThemeMode] = useState<'auto' | 'light' | 'dark'>(() => {
@@ -214,18 +241,37 @@ export default function App() {
 
           setAppState(prev => {
             const initial = getInitialAppState();
+            const imgStatus = getImageStatusFlag();
+            let nextAffirmationImage = prev.affirmationImage;
+            if (imgStatus === 'custom' && prev.affirmationImage?.startsWith('data:')) {
+              nextAffirmationImage = prev.affirmationImage;
+            } else if (imgStatus === 'removed') {
+              nextAffirmationImage = null;
+            } else if (
+              cloudData.affirmationImage &&
+              cloudData.affirmationImage !== BROWSER_IMAGE_MARKER
+            ) {
+              nextAffirmationImage = cloudData.affirmationImage;
+            } else if (!nextAffirmationImage) {
+              nextAffirmationImage = initial.affirmationImage;
+            }
+
             const merged: AppStateData = {
               ...initial,
               ...prev,
               ...cloudData,
-              affirmationImage: cloudData.affirmationImage || prev.affirmationImage || initial.affirmationImage,
+              affirmationImage: nextAffirmationImage,
               scheduledTasks: Array.isArray(cloudData.scheduledTasks) ? cloudData.scheduledTasks : (Array.isArray(prev.scheduledTasks) ? prev.scheduledTasks : initial.scheduledTasks),
               dailyTasks: Array.isArray(cloudData.dailyTasks) ? cloudData.dailyTasks : (Array.isArray(prev.dailyTasks) ? prev.dailyTasks : initial.dailyTasks),
               habits: Array.isArray(cloudData.habits) ? cloudData.habits : (Array.isArray(prev.habits) ? prev.habits : initial.habits),
               timeCategories: Array.isArray(cloudData.timeCategories) ? cloudData.timeCategories : (Array.isArray(prev.timeCategories) ? prev.timeCategories : initial.timeCategories),
               affirmations: Array.isArray(cloudData.affirmations) ? cloudData.affirmations : (Array.isArray(prev.affirmations) ? prev.affirmations : initial.affirmations),
             };
-            localStorage.setItem('myjourney_margono_db', JSON.stringify(merged));
+            try {
+              localStorage.setItem('myjourney_margono_db', JSON.stringify(prepareStateForStorageAndCloud(merged)));
+            } catch {
+              // Abaikan bila kuota penuh
+            }
             return merged;
           });
           setCloudStatus('synced');
@@ -242,6 +288,22 @@ export default function App() {
     } finally {
       isFetchingCloudRef.current = false;
     }
+  }, []);
+
+  // Muat gambar afirmasi pribadi dari Penyimpanan & Cache Browser (IndexedDB / Cache API)
+  useEffect(() => {
+    let active = true;
+    loadAffirmationImageFromBrowserStorage().then(result => {
+      if (!active) return;
+      if (result.status === 'custom' && result.data) {
+        setAppState(prev => ({ ...prev, affirmationImage: result.data }));
+      } else if (result.status === 'removed') {
+        setAppState(prev => ({ ...prev, affirmationImage: null }));
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, []);
 
   // 1. Tarik data terbaru saat aplikasi dibuka
@@ -291,14 +353,19 @@ export default function App() {
   const saveState = (newState: AppStateData) => {
     setAppState(newState);
     isEditingRecentlyRef.current = Date.now();
-    localStorage.setItem('myjourney_margono_db', JSON.stringify(newState));
+    const safeState = prepareStateForStorageAndCloud(newState);
+    try {
+      localStorage.setItem('myjourney_margono_db', JSON.stringify(safeState));
+    } catch {
+      // Abaikan jika LocalStorage penuh
+    }
 
     setCloudStatus('syncing');
     if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
 
     saveTimeoutRef.current = setTimeout(async () => {
       try {
-        const payload = new URLSearchParams({ data: JSON.stringify(newState) });
+        const payload = new URLSearchParams({ data: JSON.stringify(safeState) });
         await fetch(GOOGLE_SHEET_URL, {
           method: 'POST',
           mode: 'no-cors',
@@ -642,13 +709,18 @@ export default function App() {
       };
 
       isEditingRecentlyRef.current = Date.now();
-      localStorage.setItem('myjourney_margono_db', JSON.stringify(nextState));
+      const safeState = prepareStateForStorageAndCloud(nextState);
+      try {
+        localStorage.setItem('myjourney_margono_db', JSON.stringify(safeState));
+      } catch {
+        // Abaikan jika penuh
+      }
 
       setCloudStatus('syncing');
       if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = setTimeout(async () => {
         try {
-          const payload = new URLSearchParams({ data: JSON.stringify(nextState) });
+          const payload = new URLSearchParams({ data: JSON.stringify(safeState) });
           await fetch(GOOGLE_SHEET_URL, {
             method: 'POST',
             mode: 'no-cors',
@@ -771,26 +843,37 @@ export default function App() {
     showToast('Catatan Saya berhasil disimpan!', 'success');
   };
 
-  // Affirmation Image actions
-  const handleSaveAffirmationImage = (base64: string) => {
+  // Affirmation Image actions (Disimpan di Penyimpanan & Cache Browser / IndexedDB)
+  const handleSaveAffirmationImage = async (imageSrc: string) => {
     playCelebrationSound(appState.soundEnabled);
-    saveState({ ...appState, affirmationImage: base64 });
+    if (imageSrc.startsWith('data:')) {
+      await saveAffirmationImageToBrowserStorage(imageSrc);
+    } else {
+      await removeAffirmationImageFromBrowserStorage();
+      try {
+        localStorage.removeItem('myjourney_affirmation_image_status');
+      } catch {
+        // ignore
+      }
+    }
+    saveState({ ...appState, affirmationImage: imageSrc });
     setIsImageModalOpen(false);
-    showToast('🖼️ Gambar afirmasi berhasil disimpan!', 'success');
-    setTimeout(() => setIsImageViewOpen(true), 250);
+    showToast('🖼️ Gambar berhasil disimpan di Penyimpanan & Cache Browser!', 'success');
+    setTimeout(() => setIsImageViewOpen(true), 200);
   };
 
   const handleRemoveAffirmationImage = () => {
     requestConfirmDelete({
       title: 'Hapus Gambar Afirmasi?',
-      message: 'Apakah Anda yakin ingin menghapus gambar afirmasi pribadi Anda?',
+      message: 'Apakah Anda yakin ingin menghapus gambar afirmasi dari penyimpanan browser Anda?',
       confirmButtonText: 'Ya, Hapus Gambar',
-      onConfirm: () => {
+      onConfirm: async () => {
         playClickSound(appState.soundEnabled);
+        await removeAffirmationImageFromBrowserStorage();
         saveState({ ...appState, affirmationImage: null });
         setIsImageModalOpen(false);
         setIsImageViewOpen(false);
-        showToast('Gambar afirmasi telah dihapus.', 'info');
+        showToast('Gambar afirmasi telah dihapus dari penyimpanan browser.', 'info');
       }
     });
   };
@@ -977,28 +1060,28 @@ export default function App() {
               </div>
             </div>
 
-            {/* Segmented Controls: 6 Tab Termasuk Jurnal Pribadi & Grafik Tracker */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/60 dark:border-slate-700/60">
-              {/* Tab 1: Tugas (Pekerjaan Saya - Berwarna Indigo Sesuai Blok Terbaru) */}
+            {/* Segmented Controls: 6 Tab dengan warna tenang & serasi */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60">
+              {/* Tab 1: Pekerjaan Saya (Indigo sesuai blok Pekerjaan Saya) */}
               <button
                 type="button"
                 onClick={() => {
                   playClickSound(appState.soundEnabled);
                   setActiveFeatureSection('tasks');
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeFeatureSection === 'tasks'
-                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30 ring-1 ring-indigo-400'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
                 }`}
               >
                 <ListTodo className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Pekerjaan Saya</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black shrink-0 ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                     activeFeatureSection === 'tasks'
                       ? 'bg-white/20 text-white'
-                      : 'bg-indigo-100 dark:bg-indigo-950/80 text-indigo-700 dark:text-indigo-300'
+                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   {pendingDailyCount}
@@ -1012,19 +1095,19 @@ export default function App() {
                   playClickSound(appState.soundEnabled);
                   setActiveFeatureSection('habit');
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeFeatureSection === 'habit'
-                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/25 ring-1 ring-emerald-400'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Habit Tracker</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black shrink-0 ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                     activeFeatureSection === 'habit'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'
+                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
+                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   {appState.habits.length}
@@ -1038,19 +1121,19 @@ export default function App() {
                   playClickSound(appState.soundEnabled);
                   setActiveFeatureSection('time');
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeFeatureSection === 'time'
-                    ? 'bg-violet-600 text-white shadow-md shadow-violet-500/25 ring-1 ring-violet-400'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Time Tracker</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black shrink-0 ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                     activeFeatureSection === 'time'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-violet-100 dark:bg-violet-950 text-violet-700 dark:text-violet-300'
+                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
+                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   24 Jam
@@ -1064,19 +1147,19 @@ export default function App() {
                   playClickSound(appState.soundEnabled);
                   setActiveFeatureSection('journal');
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeFeatureSection === 'journal'
-                    ? 'bg-amber-600 text-white shadow-md shadow-amber-500/25 ring-1 ring-amber-400'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Jurnal Pribadi</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black shrink-0 ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                     activeFeatureSection === 'journal'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300'
+                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
+                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   Refleksi
@@ -1090,19 +1173,19 @@ export default function App() {
                   playClickSound(appState.soundEnabled);
                   setActiveFeatureSection('analytics');
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeFeatureSection === 'analytics'
-                    ? 'bg-sky-600 text-white shadow-md shadow-sky-500/25 ring-1 ring-sky-400'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
                 }`}
               >
                 <PieChart className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Grafik Tracker</span>
                 <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-black shrink-0 ${
+                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
                     activeFeatureSection === 'analytics'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300'
+                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
+                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
                   }`}
                 >
                   Chart
@@ -1116,10 +1199,10 @@ export default function App() {
                   playClickSound(appState.soundEnabled);
                   setActiveFeatureSection('all');
                 }}
-                className={`py-2 px-3 rounded-lg text-xs font-extrabold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer hover:-translate-y-0.5 active:scale-95 ${
+                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
                   activeFeatureSection === 'all'
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-md ring-1 ring-slate-400'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/70 dark:hover:bg-slate-700/70 hover:shadow-sm'
+                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
                 }`}
               >
                 <Layers className="w-3.5 h-3.5 shrink-0" />

@@ -38,19 +38,19 @@ export const FOCUS_THEMES: Record<FocusThemeKey, {
     emoji: '🍅',
     dotColor: 'bg-rose-500',
     ringColor: 'ring-rose-400',
-    cardBg: 'bg-gradient-to-br from-rose-100/90 via-pink-50/80 to-red-50/60 dark:from-rose-950/60 dark:via-slate-900 dark:to-rose-950/40',
-    cardBorder: 'border-rose-300/90 dark:border-rose-800/80',
+    cardBg: 'bg-white dark:bg-slate-900',
+    cardBorder: 'border-slate-200/90 dark:border-slate-800 hover:border-rose-300/70 dark:hover:border-rose-800/70',
     accentBar: 'bg-rose-500',
     badgeBg: 'bg-rose-600',
     badgePulse: 'bg-rose-500',
     timerText: 'text-rose-700 dark:text-rose-300',
     progressBar: 'from-rose-500 to-pink-500',
-    progressTrack: 'border-rose-100 dark:border-slate-700',
+    progressTrack: 'border-slate-200 dark:border-slate-700',
     playBtn: 'bg-rose-600 hover:bg-rose-700',
     playShadow: 'shadow-rose-500/20',
     presetActive: 'bg-rose-600 text-white shadow-xs',
-    presetInactive: 'bg-rose-100/90 dark:bg-slate-800 text-rose-800 dark:text-rose-300 hover:bg-rose-200',
-    stepperInput: 'border-rose-300 dark:border-rose-700',
+    presetInactive: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
+    stepperInput: 'border-slate-200 dark:border-slate-700',
     screenPulseClass: 'animate-red-pulse-screen',
     screenRadialBg: 'from-rose-900/60 via-red-950/85 to-black',
     screenRingBorder: 'border-rose-500/70 shadow-[0_0_80px_rgba(244,63,94,0.85)]',
@@ -63,19 +63,19 @@ export const FOCUS_THEMES: Record<FocusThemeKey, {
     emoji: '🌊',
     dotColor: 'bg-sky-500',
     ringColor: 'ring-sky-400',
-    cardBg: 'bg-gradient-to-br from-sky-100/90 via-blue-50/80 to-indigo-50/60 dark:from-sky-950/60 dark:via-slate-900 dark:to-blue-950/40',
-    cardBorder: 'border-sky-300/90 dark:border-sky-800/80',
+    cardBg: 'bg-white dark:bg-slate-900',
+    cardBorder: 'border-slate-200/90 dark:border-slate-800 hover:border-sky-300/70 dark:hover:border-sky-800/70',
     accentBar: 'bg-sky-500',
     badgeBg: 'bg-sky-600',
     badgePulse: 'bg-sky-500',
     timerText: 'text-sky-700 dark:text-sky-300',
     progressBar: 'from-sky-500 to-blue-600',
-    progressTrack: 'border-sky-100 dark:border-slate-700',
+    progressTrack: 'border-slate-200 dark:border-slate-700',
     playBtn: 'bg-sky-600 hover:bg-sky-700',
     playShadow: 'shadow-sky-500/20',
     presetActive: 'bg-sky-600 text-white shadow-xs',
-    presetInactive: 'bg-sky-100/90 dark:bg-slate-800 text-sky-800 dark:text-sky-300 hover:bg-sky-200',
-    stepperInput: 'border-sky-300 dark:border-sky-700',
+    presetInactive: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
+    stepperInput: 'border-slate-200 dark:border-slate-700',
     screenPulseClass: 'animate-blue-pulse-screen',
     screenRadialBg: 'from-sky-900/60 via-blue-950/85 to-black',
     screenRingBorder: 'border-sky-500/70 shadow-[0_0_80px_rgba(14,165,233,0.85)]',
@@ -88,19 +88,19 @@ export const FOCUS_THEMES: Record<FocusThemeKey, {
     emoji: '🍃',
     dotColor: 'bg-emerald-500',
     ringColor: 'ring-emerald-400',
-    cardBg: 'bg-gradient-to-br from-emerald-100/90 via-teal-50/80 to-emerald-50/60 dark:from-emerald-950/60 dark:via-slate-900 dark:to-teal-950/40',
-    cardBorder: 'border-emerald-300/90 dark:border-emerald-800/80',
+    cardBg: 'bg-white dark:bg-slate-900',
+    cardBorder: 'border-slate-200/90 dark:border-slate-800 hover:border-emerald-300/70 dark:hover:border-emerald-800/70',
     accentBar: 'bg-emerald-500',
     badgeBg: 'bg-emerald-600',
     badgePulse: 'bg-emerald-500',
     timerText: 'text-emerald-700 dark:text-emerald-300',
     progressBar: 'from-emerald-500 to-teal-500',
-    progressTrack: 'border-emerald-100 dark:border-slate-700',
+    progressTrack: 'border-slate-200 dark:border-slate-700',
     playBtn: 'bg-emerald-600 hover:bg-emerald-700',
     playShadow: 'shadow-emerald-500/20',
     presetActive: 'bg-emerald-600 text-white shadow-xs',
-    presetInactive: 'bg-emerald-100/90 dark:bg-slate-800 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-200',
-    stepperInput: 'border-emerald-300 dark:border-emerald-700',
+    presetInactive: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
+    stepperInput: 'border-slate-200 dark:border-slate-700',
     screenPulseClass: 'animate-emerald-pulse-screen',
     screenRadialBg: 'from-emerald-900/60 via-teal-950/85 to-black',
     screenRingBorder: 'border-emerald-500/70 shadow-[0_0_80px_rgba(16,185,129,0.85)]',
@@ -113,19 +113,19 @@ export const FOCUS_THEMES: Record<FocusThemeKey, {
     emoji: '🔮',
     dotColor: 'bg-purple-500',
     ringColor: 'ring-purple-400',
-    cardBg: 'bg-gradient-to-br from-purple-100/90 via-fuchsia-50/80 to-violet-50/60 dark:from-purple-950/60 dark:via-slate-900 dark:to-violet-950/40',
-    cardBorder: 'border-purple-300/90 dark:border-purple-800/80',
+    cardBg: 'bg-white dark:bg-slate-900',
+    cardBorder: 'border-slate-200/90 dark:border-slate-800 hover:border-purple-300/70 dark:hover:border-purple-800/70',
     accentBar: 'bg-purple-500',
     badgeBg: 'bg-purple-600',
     badgePulse: 'bg-purple-500',
     timerText: 'text-purple-700 dark:text-purple-300',
     progressBar: 'from-purple-500 to-violet-600',
-    progressTrack: 'border-purple-100 dark:border-slate-700',
+    progressTrack: 'border-slate-200 dark:border-slate-700',
     playBtn: 'bg-purple-600 hover:bg-purple-700',
     playShadow: 'shadow-purple-500/20',
     presetActive: 'bg-purple-600 text-white shadow-xs',
-    presetInactive: 'bg-purple-100/90 dark:bg-slate-800 text-purple-800 dark:text-purple-300 hover:bg-purple-200',
-    stepperInput: 'border-purple-300 dark:border-purple-700',
+    presetInactive: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
+    stepperInput: 'border-slate-200 dark:border-slate-700',
     screenPulseClass: 'animate-purple-pulse-screen',
     screenRadialBg: 'from-purple-900/60 via-violet-950/85 to-black',
     screenRingBorder: 'border-purple-500/70 shadow-[0_0_80px_rgba(168,85,247,0.85)]',
@@ -138,19 +138,19 @@ export const FOCUS_THEMES: Record<FocusThemeKey, {
     emoji: '⚡',
     dotColor: 'bg-amber-500',
     ringColor: 'ring-amber-400',
-    cardBg: 'bg-gradient-to-br from-amber-100/90 via-orange-50/80 to-yellow-50/60 dark:from-amber-950/60 dark:via-slate-900 dark:to-orange-950/40',
-    cardBorder: 'border-amber-300/90 dark:border-amber-800/80',
+    cardBg: 'bg-white dark:bg-slate-900',
+    cardBorder: 'border-slate-200/90 dark:border-slate-800 hover:border-amber-300/70 dark:hover:border-amber-800/70',
     accentBar: 'bg-amber-500',
     badgeBg: 'bg-amber-600',
     badgePulse: 'bg-amber-500',
     timerText: 'text-amber-700 dark:text-amber-300',
     progressBar: 'from-amber-500 to-orange-500',
-    progressTrack: 'border-amber-100 dark:border-slate-700',
+    progressTrack: 'border-slate-200 dark:border-slate-700',
     playBtn: 'bg-amber-600 hover:bg-amber-700',
     playShadow: 'shadow-amber-500/20',
     presetActive: 'bg-amber-600 text-white shadow-xs',
-    presetInactive: 'bg-amber-100/90 dark:bg-slate-800 text-amber-800 dark:text-amber-300 hover:bg-amber-200',
-    stepperInput: 'border-amber-300 dark:border-amber-700',
+    presetInactive: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700',
+    stepperInput: 'border-slate-200 dark:border-slate-700',
     screenPulseClass: 'animate-amber-pulse-screen',
     screenRadialBg: 'from-amber-900/60 via-orange-950/85 to-black',
     screenRingBorder: 'border-amber-500/70 shadow-[0_0_80px_rgba(245,158,11,0.85)]',
@@ -550,14 +550,14 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
             // 3. Hari Ini (belum dipilih): Aksen Rose elegan dengan badge Hari Ini
             // 4. Tanggal Lainnya: Border netral bersih
             if (isSelected) {
-              cellClasses += ' bg-gradient-to-br from-cyan-500 via-sky-500 to-blue-600 text-white border-2 border-cyan-200 shadow-[0_0_18px_rgba(6,182,212,0.7)] ring-2 ring-cyan-300 dark:ring-cyan-400 ';
+              cellClasses += ' bg-sky-600 text-white border border-sky-400 shadow-md ring-2 ring-sky-400/50 dark:ring-sky-500/50 ';
             } else if (isToday) {
               // 1. Hari Ini: Warna Hijau Menyala Sesuai Permintaan User
               cellClasses += ' bg-emerald-100/90 dark:bg-emerald-950/60 today-green-glow ';
             } else if (isAllCompleted) {
-              cellClasses += ' bg-emerald-50/80 dark:bg-emerald-950/35 border-2 border-emerald-300/90 dark:border-emerald-700/80 shadow-xs hover:bg-emerald-100/70 dark:hover:bg-emerald-950/50 ';
+              cellClasses += ' bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/90 dark:border-emerald-800/60 shadow-2xs hover:bg-emerald-50 dark:hover:bg-emerald-950/45 ';
             } else {
-              cellClasses += ' bg-sky-50/60 dark:bg-sky-950/25 border border-sky-200/60 dark:border-sky-900/40 hover:border-sky-300 dark:hover:border-sky-700 hover:bg-sky-100/60 dark:hover:bg-sky-900/35 ';
+              cellClasses += ' bg-white dark:bg-slate-900/70 border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800/70 ';
             }
 
             // Angka Pada Tanggal: Dibuat BOLD semua sesuai permintaan user
@@ -1024,10 +1024,10 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
 
       {/* Sidebar Kartu Ringkasan */}
       <section className="lg:col-span-4 space-y-3 sm:space-y-3.5">
-        <div className="flex items-center gap-2.5 pb-2.5 border-b-2 border-slate-100 dark:border-slate-800">
-          <span className="w-1.5 h-7 rounded-full bg-amber-500 shrink-0" />
+        <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-200 dark:border-slate-800">
+          <span className="w-1.5 h-7 rounded-full bg-slate-700 dark:bg-slate-300 shrink-0" />
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
               Ringkasan Hari Ini
             </p>
             <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">
@@ -1037,20 +1037,19 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
         </div>
 
         {/* Tanggal Terpilih */}
-        <div className="bg-gradient-to-br from-sky-600 to-indigo-700 rounded-2xl p-4 text-white shadow-sm relative overflow-hidden">
-          <div className="absolute -right-8 -bottom-8 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none" />
+        <div className="bg-slate-900 dark:bg-slate-800/95 border border-slate-800 dark:border-slate-700/80 rounded-2xl p-4 text-white shadow-sm relative overflow-hidden">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-[11px] uppercase font-semibold text-sky-200 tracking-wider">Tanggal Terpilih</p>
-              <h4 className="text-lg sm:text-xl font-black mt-0.5">
+              <p className="text-[11px] uppercase font-semibold text-slate-400 tracking-wider">Tanggal Terpilih</p>
+              <h4 className="text-lg sm:text-xl font-black mt-0.5 text-white">
                 {dayNamesFull[selectedDate.getDay()]}, {selectedDate.getDate()} {shortMonthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}
               </h4>
-              <p className="text-[11px] text-sky-100/90 mt-0.5 font-body">
+              <p className="text-[11px] text-slate-300 mt-0.5 font-body">
                 {isSelectedToday ? 'Hari ini • Fokus pada agenda prioritas' : 'Melihat agenda tanggal terpilih'}
               </p>
             </div>
             <div
-              className="text-2xl p-1.5 bg-white/15 backdrop-blur-md rounded-xl cursor-pointer hover:scale-110 transition-transform"
+              className="text-2xl p-1.5 bg-white/10 rounded-xl cursor-pointer hover:scale-110 transition-transform"
               onClick={onOpenJournalTab}
               title="Buka Catatan & Refleksi"
             >
@@ -1060,22 +1059,22 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
         </div>
 
         {/* Progres Harian */}
-        <div className={`bg-gradient-to-br from-emerald-100/90 via-teal-50/80 to-emerald-50/60 dark:from-emerald-950/60 dark:via-slate-900 dark:to-teal-950/40 rounded-2xl p-3.5 shadow-sm border-2 border-emerald-300/80 dark:border-emerald-800/80 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg hover:border-emerald-400 ${
+        <div className={`bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/90 dark:border-slate-800 transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-emerald-300/70 dark:hover:border-emerald-800/70 ${
           dailyPct === 100 && totalDaily > 0 ? 'animate-celebrate-glow' : ''
         }`}>
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-1.5 h-6 rounded-full bg-emerald-500 shrink-0" />
-              <div className="w-7 h-7 rounded-lg bg-emerald-500 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
                 {dailyPct === 100 && totalDaily > 0 ? (
-                  <Sparkles className="w-4 h-4 text-white animate-spin" style={{ animationDuration: '4s' }} />
+                  <Sparkles className="w-4 h-4 text-emerald-500 animate-spin" style={{ animationDuration: '4s' }} />
                 ) : (
                   <Zap className="w-3.5 h-3.5" />
                 )}
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">Progres Harian</h4>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 font-body truncate">
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-body truncate">
                   {completedDaily} dari {totalDaily} tugas beres
                 </p>
               </div>
@@ -1085,43 +1084,43 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
               initial={{ scale: 1.2 }}
               animate={{ scale: 1 }}
               transition={{ duration: 0.25 }}
-              className="text-base sm:text-lg font-black text-emerald-700 dark:text-emerald-300 font-sans shrink-0"
+              className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 font-sans shrink-0"
             >
               {dailyPct}%
             </motion.span>
           </div>
 
-          <div className="w-full h-3 bg-white/80 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-emerald-200 dark:border-slate-700 relative shadow-inner">
+          <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200/80 dark:border-slate-700 relative">
             <motion.div
-              className="h-full bg-gradient-to-r from-emerald-500 via-teal-400 to-green-500 rounded-full shadow-sm relative overflow-hidden"
+              className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full shadow-2xs relative overflow-hidden"
               initial={{ width: 0 }}
               animate={{ width: `${dailyPct}%` }}
               transition={{ type: 'spring', stiffness: 80, damping: 14 }}
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
             </motion.div>
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-400 font-body">
+          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-body">
             <span>{completedDaily}/{totalDaily} Tugas Saya</span>
-            <span className="w-1 h-1 rounded-full bg-emerald-400 dark:bg-slate-700" />
-            <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+            <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
+            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
               {dailyPct === 100 && totalDaily > 0 ? 'Luar biasa! 100% 🎉' : 'Terus maju!'}
             </span>
           </div>
         </div>
 
         {/* Progres Bulanan */}
-        <div className="bg-gradient-to-br from-blue-100/90 via-indigo-50/80 to-sky-50/60 dark:from-blue-950/60 dark:via-slate-900 dark:to-indigo-950/40 rounded-2xl p-3.5 shadow-sm border-2 border-blue-300/80 dark:border-blue-800/80 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg hover:border-blue-400">
+        <div className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/90 dark:border-slate-800 transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-sky-300/70 dark:hover:border-sky-800/70">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-1.5 h-6 rounded-full bg-blue-500 shrink-0" />
-              <div className="w-7 h-7 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-xs shadow-xs shrink-0">
+              <span className="w-1.5 h-6 rounded-full bg-sky-500 shrink-0" />
+              <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-xs shrink-0">
                 <Target className="w-3.5 h-3.5" />
               </div>
               <div className="min-w-0">
                 <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">Progres Bulanan</h4>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 font-body truncate">Pencapaian bulan ini</p>
+                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-body truncate">Pencapaian bulan ini</p>
               </div>
             </div>
             <motion.span
@@ -1129,31 +1128,31 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
               initial={{ scale: 1.2 }}
               animate={{ scale: 1 }}
               transition={{ duration: 0.25 }}
-              className="text-base sm:text-lg font-black text-blue-700 dark:text-blue-300 font-sans shrink-0"
+              className="text-base sm:text-lg font-black text-sky-600 dark:text-sky-400 font-sans shrink-0"
             >
               {monthlyPct}%
             </motion.span>
           </div>
 
-          <div className="w-full h-3 bg-white/80 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-blue-200 dark:border-slate-700 relative shadow-inner">
+          <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200/80 dark:border-slate-700 relative">
             <motion.div
-              className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-sky-500 rounded-full shadow-sm relative overflow-hidden"
+              className="h-full bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full shadow-2xs relative overflow-hidden"
               initial={{ width: 0 }}
               animate={{ width: `${monthlyPct}%` }}
               transition={{ type: 'spring', stiffness: 80, damping: 14 }}
             >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
             </motion.div>
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-600 dark:text-slate-400 font-body">
+          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-body">
             <span>{monthCompleted} tugas selesai</span>
-            <span className="font-semibold text-blue-700 dark:text-blue-300">{daysLeftInMonth} hari tersisa</span>
+            <span className="font-semibold text-sky-600 dark:text-sky-400">{daysLeftInMonth} hari tersisa</span>
           </div>
         </div>
 
         {/* Fokus Timer Interaktif Samping Tanggal - Pilihan Tema Warna */}
-        <div className={`bg-gradient-to-br ${currentTheme.cardBg} border-2 ${currentTheme.cardBorder} rounded-2xl p-3.5 shadow-sm space-y-2.5 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg`}>
+        <div className={`${currentTheme.cardBg} border ${currentTheme.cardBorder} rounded-2xl p-3.5 shadow-sm space-y-2.5 transition-all duration-300 hover:-translate-y-1 hover:shadow-md`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className={`w-1.5 h-6 rounded-full ${currentTheme.accentBar} shrink-0`} />
@@ -1167,7 +1166,7 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
 
             <div className="flex items-center gap-2">
               {/* Color dots picker */}
-              <div className="flex items-center gap-1 bg-white/70 dark:bg-slate-900/70 px-1.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-800 shadow-2xs">
+              <div className="flex items-center gap-1 bg-slate-100/90 dark:bg-slate-800/90 px-1.5 py-0.5 rounded-full border border-slate-200 dark:border-slate-700">
                 {(Object.keys(FOCUS_THEMES) as FocusThemeKey[]).map(key => {
                   const item = FOCUS_THEMES[key];
                   const isSelected = focusTheme === key;
@@ -1197,7 +1196,7 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
                 ) : (
                   <button
                     onClick={openFullScreen}
-                    className="p-1 rounded-md text-slate-600 dark:text-slate-400 hover:bg-white/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+                    className="p-1 rounded-md text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     title="Perbesar ke Layar Penuh"
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
@@ -1208,7 +1207,7 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
           </div>
 
           {/* Baris Timer Digital & Tombol Aksi */}
-          <div className="flex items-center justify-between gap-2.5 bg-white/85 dark:bg-slate-900/85 rounded-xl p-2 sm:p-2.5 border border-slate-200/80 dark:border-slate-800">
+          <div className="flex items-center justify-between gap-2.5 bg-slate-50/80 dark:bg-slate-800/50 rounded-xl p-2 sm:p-2.5 border border-slate-200/80 dark:border-slate-800">
             <div
               className="min-w-0 cursor-pointer group"
               onClick={openFullScreen}

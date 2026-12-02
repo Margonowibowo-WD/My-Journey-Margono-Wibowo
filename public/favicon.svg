@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#1e3a8a" />
+      <stop offset="100%" stop-color="#0d9488" />
+    </linearGradient>
+    <linearGradient id="starGrad" x1="16" y1="14" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="50%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#fbbf24" />
+    </linearGradient>
+    <linearGradient id="arcGrad" x1="14" y1="36" x2="50" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" />
+      <stop offset="100%" stop-color="#38bdf8" />
+    </linearGradient>
+  </defs>
+  <!-- Rounded App Icon Badge -->
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#bgGrad)" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2" />
+  <!-- Subtle Orbit Ring -->
+  <circle cx="32" cy="32" r="20" stroke="#ffffff" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="4 3" />
+  <!-- Golden Compass / North Star -->
+  <path d="M32 12L36.5 25.5L50 30L36.5 34.5L32 48L27.5 34.5L14 30L27.5 25.5L32 12Z" fill="url(#starGrad)" />
+  <!-- Center Emerald Jewel -->
+  <circle cx="32" cy="30" r="4.2" fill="#0f172a" stroke="#fffbeb" stroke-width="1.8" />
+  <!-- Rising Check / Journey Horizon Arc -->
+  <path d="M18 46C22.5 50 27.5 52 32 52C38.5 52 44.5 48.5 48 43" stroke="url(#arcGrad)" stroke-width="3.5" stroke-linecap="round" />
+</svg>

@@ -337,18 +337,13 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
           <div className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center shrink-0">
             <PieIcon className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-700 dark:text-sky-400">
-                Analisis Visual &amp; Statistik
-              </p>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                · {monthNames[currentViewMonth]} {currentViewYear}
-              </span>
-            </div>
+          <div className="min-w-0 flex items-center gap-2 flex-wrap">
             <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
               Grafik Doughnut &amp; Pie Chart Tracker
             </h3>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              · {monthNames[currentViewMonth]} {currentViewYear}
+            </span>
           </div>
         </div>
 
@@ -435,15 +430,15 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
 
             {/* Statistik Sorotan Singkat */}
             <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-              <div className="p-2.5 rounded-2xl bg-sky-50/70 dark:bg-sky-950/30 border border-sky-100 dark:border-sky-900/50">
+              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Jam Terekam</p>
-                <p className="text-base font-black text-sky-700 dark:text-sky-300 mt-0.5">
+                <p className="text-base font-black text-slate-900 dark:text-white mt-0.5">
                   {totalTimeHours} <span className="text-[11px] font-semibold text-slate-500">Jam</span>
                 </p>
               </div>
-              <div className="p-2.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50">
+              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Aktivitas Terbanyak</p>
-                <p className="text-base font-black text-indigo-700 dark:text-indigo-300 mt-0.5 truncate">
+                <p className="text-base font-black text-sky-700 dark:text-sky-300 mt-0.5 truncate">
                   {topTimeCategory ? `${topTimeCategory.emoji} ${topTimeCategory.name}` : '-'}
                 </p>
               </div>
@@ -505,15 +500,15 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
 
             {/* Statistik Sorotan Singkat */}
             <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-              <div className="p-2.5 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/50">
+              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Ceklis Selesai</p>
-                <p className="text-base font-black text-emerald-700 dark:text-emerald-300 mt-0.5">
+                <p className="text-base font-black text-slate-900 dark:text-white mt-0.5">
                   {totalHabitCompletions} <span className="text-[11px] font-semibold text-slate-500">Hari</span>
                 </p>
               </div>
-              <div className="p-2.5 rounded-2xl bg-purple-50/70 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/50">
+              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
                 <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Kebiasaan Terajin</p>
-                <p className="text-base font-black text-purple-700 dark:text-purple-300 mt-0.5 truncate">
+                <p className="text-base font-black text-emerald-700 dark:text-emerald-300 mt-0.5 truncate">
                   {topHabit ? `🏆 ${topHabit.name}` : '-'}
                 </p>
               </div>

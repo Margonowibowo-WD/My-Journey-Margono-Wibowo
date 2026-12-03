@@ -154,17 +154,12 @@ export const TimeTracker: React.FC<TimeTrackerProps> = ({
           <div className="w-10 h-10 rounded-2xl bg-violet-50 dark:bg-violet-950/70 text-violet-600 dark:text-violet-400 border border-violet-200/70 dark:border-violet-800/60 flex items-center justify-center shrink-0">
             <Clock className="w-5 h-5" />
           </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-700 dark:text-violet-400">
-              Manajemen Waktu
-            </p>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight flex items-center gap-2 flex-wrap">
-              <span>Time Tracker 24 Jam Pixel</span>
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-                ({monthNames[currentViewMonth]} {currentViewYear})
-              </span>
-            </h3>
-          </div>
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight flex items-center gap-2 flex-wrap">
+            <span>Time Tracker 24 Jam Pixel</span>
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              ({monthNames[currentViewMonth]} {currentViewYear})
+            </span>
+          </h3>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">

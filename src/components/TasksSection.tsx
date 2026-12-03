@@ -150,14 +150,9 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
             <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center shrink-0 text-xl">
               📋
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-indigo-700 dark:text-indigo-400">
-                Daftar Agenda & Tugas
-              </p>
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
-                Pekerjaan Saya
-              </h3>
-            </div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+              Pekerjaan Saya
+            </h3>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">

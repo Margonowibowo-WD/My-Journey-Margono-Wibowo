@@ -69,14 +69,9 @@ export const HabitTracker: React.FC<HabitTrackerProps> = ({
           <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
             <Check className="w-5 h-5 stroke-[2.5]" />
           </div>
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-400">
-              Pelacak Kebiasaan
-            </p>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
-              Habit Tracker Matrix <span className="text-slate-500 dark:text-slate-400 font-semibold text-sm">({monthNames[currentViewMonth]} {currentViewYear})</span>
-            </h3>
-          </div>
+          <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+            Habit Tracker Matrix <span className="text-slate-500 dark:text-slate-400 font-semibold text-sm">({monthNames[currentViewMonth]} {currentViewYear})</span>
+          </h3>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -154,9 +149,6 @@ export const HabitTracker: React.FC<HabitTrackerProps> = ({
                         {habitDailyPct === 100
                           ? 'Semua Habit Hari Ini Tuntas Sempurna! Konsistensi Juara! 🏆'
                           : `Progres Habit Harian (${selectedDate.getDate()} ${monthNames[selectedDate.getMonth()]})`}
-                      </p>
-                      <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                        {completedHabitsCount} dari {habits.length} kebiasaan telah diceklis
                       </p>
                     </div>
                   </div>

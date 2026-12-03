@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Save, Sparkles, HardDrive, Eye, EyeOff } from 'lucide-react';
+import { Save, Sparkles, HardDrive, Eye, EyeOff, Check, Trash2, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DayReflection } from '../types';
 import { formatDateKey } from '../utils/initialData';
@@ -8,8 +8,11 @@ interface JournalSectionProps {
   selectedDate: Date;
   reflections: Record<string, DayReflection>;
   affirmations: string[];
+  currentAffirmationIndex?: number;
   onSaveReflection: (dateStr: string, data: DayReflection) => void;
   onOpenCustomAffirmation: () => void;
+  onSelectAffirmation?: (index: number) => void;
+  onDeleteAffirmation?: (index: number) => void;
   onOpenBackupModal: () => void;
   forceExpanded?: boolean;
 }
@@ -18,8 +21,11 @@ export const JournalSection: React.FC<JournalSectionProps> = ({
   selectedDate,
   reflections,
   affirmations,
+  currentAffirmationIndex = 0,
   onSaveReflection,
   onOpenCustomAffirmation,
+  onSelectAffirmation,
+  onDeleteAffirmation,
   onOpenBackupModal,
   forceExpanded
 }) => {
@@ -83,14 +89,9 @@ export const JournalSection: React.FC<JournalSectionProps> = ({
             <div className="w-10 h-10 rounded-2xl bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center shrink-0 text-xl">
               🌟
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-700 dark:text-sky-400">
-                Refleksi &amp; Afirmasi
-              </p>
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
-                Jurnal Pribadi
-              </h3>
-            </div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+              Jurnal Pribadi
+            </h3>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -155,7 +156,7 @@ export const JournalSection: React.FC<JournalSectionProps> = ({
                 }`}
               >
                 <Sparkles className="w-4 h-4 text-amber-500" />
-                Bank Afirmasi & Rekomendasi
+                Pengaturan &amp; Bank Afirmasi
               </button>
             </div>
 
@@ -168,18 +169,9 @@ export const JournalSection: React.FC<JournalSectionProps> = ({
                     <div className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0 text-xl shadow-xs">
                       🌟
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-700 dark:text-sky-300">
-                        Jurnal & Refleksi Diri
-                      </p>
-                      <h3 className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white leading-tight">
-                        Catatan & Refleksi Diri Margono Wibowo
-                      </h3>
-                      <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-body mt-0.5">
-                        Refleksi tanggal{' '}
-                        <span className="font-bold text-sky-700 dark:text-sky-300">{dateFormattedText}</span>
-                      </p>
-                    </div>
+                    <h3 className="text-base sm:text-xl font-extrabold text-slate-900 dark:text-white leading-tight">
+                      Catatan &amp; Refleksi Diri Margono Wibowo
+                    </h3>
                   </div>
 
                   <button
@@ -383,52 +375,46 @@ export const JournalSection: React.FC<JournalSectionProps> = ({
         </div>
       )}
 
-      {/* Tab 2: Bank Afirmasi */}
+      {/* Tab 2: Pengaturan & Bank Afirmasi */}
       {activeTab === 'vision' && (
         <div className="p-5 sm:p-7 space-y-6">
-          <div className="flex items-center gap-3 pb-4 border-b-2 border-slate-100 dark:border-slate-800">
+          <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <span className="w-1.5 h-11 rounded-full bg-amber-500 shrink-0" />
             <div className="w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 text-xl">
               ✨
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600 dark:text-amber-400">
-                Afirmasi & Alat Pendukung
-              </p>
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
-                Bank Afirmasi & Fitur Pendukung
-              </h3>
-            </div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
+              Pengaturan Afirmasi &amp; Fitur Pendukung
+            </h3>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center text-lg font-bold">
-                <Sparkles className="w-5 h-5" />
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center text-lg font-bold shrink-0">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Pengaturan Afirmasi Harian</h4>
               </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Koleksi Afirmasi</h4>
-              <p className="text-xs text-slate-600 dark:text-slate-400 font-body">
-                Kumpulan kalimat peneguh mental dan keyakinan diri.
-              </p>
               <button
                 onClick={onOpenCustomAffirmation}
-                className="w-full py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-1.5"
               >
-                Tambah Afirmasi
+                <Plus className="w-4 h-4" />
+                <span>Tambah Afirmasi Baru</span>
               </button>
             </div>
 
             <div className="p-5 rounded-3xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/40 space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center text-lg font-bold">
-                <HardDrive className="w-5 h-5" />
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center text-lg font-bold shrink-0">
+                  <HardDrive className="w-5 h-5" />
+                </div>
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white">Cadangan &amp; Pemulihan</h4>
               </div>
-              <h4 className="text-sm font-bold text-slate-900 dark:text-white">Cadangan &amp; Pemulihan</h4>
-              <p className="text-xs text-slate-600 dark:text-slate-400 font-body">
-                Simpan dan pulihkan seluruh data jurnal ke berkas .json.
-              </p>
               <button
                 onClick={onOpenBackupModal}
-                className="w-full py-2 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                className="w-full py-2.5 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-bold text-xs rounded-xl transition-colors cursor-pointer"
               >
                 Buka Cadangan
               </button>
@@ -436,19 +422,64 @@ export const JournalSection: React.FC<JournalSectionProps> = ({
           </div>
 
           <div className="bg-slate-50/80 dark:bg-slate-800/40 rounded-3xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
-            <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              Afirmasi Favorit Margono Wibowo:
-            </h4>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h4 className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                Daftar Afirmasi Margono Wibowo ({affirmations.length}):
+              </h4>
+              <button
+                type="button"
+                onClick={onOpenCustomAffirmation}
+                className="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah Afirmasi</span>
+              </button>
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-body text-slate-700 dark:text-slate-300">
-              {affirmations.map((aff, index) => (
-                <div
-                  key={`aff-${index}`}
-                  className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-start gap-2.5"
-                >
-                  <span className="text-amber-500 font-bold shrink-0 mt-0.5">✦</span>
-                  <span className="text-slate-700 dark:text-slate-300">"{aff}"</span>
-                </div>
-              ))}
+              {affirmations.map((aff, index) => {
+                const isActive = index === currentAffirmationIndex;
+                return (
+                  <div
+                    key={`aff-${index}`}
+                    className={`p-3.5 rounded-2xl border flex flex-col justify-between gap-2.5 transition-colors ${
+                      isActive
+                        ? 'bg-emerald-50/60 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700'
+                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span className="text-amber-500 font-bold shrink-0 mt-0.5">✦</span>
+                      <span className="text-slate-700 dark:text-slate-200 leading-relaxed">"{aff}"</span>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800/80">
+                      {isActive ? (
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <Check className="w-3 h-3" />
+                          <span>Sedang Ditampilkan di Atas</span>
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => onSelectAffirmation && onSelectAffirmation(index)}
+                          className="text-[11px] font-bold text-sky-600 dark:text-sky-400 hover:underline cursor-pointer"
+                        >
+                          Tampilkan di Banner
+                        </button>
+                      )}
+                      {affirmations.length > 1 && onDeleteAffirmation && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteAffirmation(index)}
+                          className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                          title="Hapus Afirmasi"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

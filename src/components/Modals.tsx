@@ -943,7 +943,7 @@ export const LightboxModal: React.FC<{
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button onClick={onOpenManage} className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors cursor-pointer">
-              Ganti Gambar
+              Kelola / Ganti Gambar
             </button>
             <button onClick={onClose} className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer" title="Tutup">
               <X className="w-5 h-5" />

@@ -256,16 +256,26 @@ export default function App() {
               nextAffirmationImage = initial.affirmationImage;
             }
 
+            const nextAffirmations = Array.isArray(cloudData.affirmations) && cloudData.affirmations.length > 0
+              ? cloudData.affirmations
+              : (Array.isArray(prev.affirmations) && prev.affirmations.length > 0 ? prev.affirmations : initial.affirmations);
+            const rawIdx = typeof cloudData.currentAffirmationIndex === 'number'
+              ? cloudData.currentAffirmationIndex
+              : prev.currentAffirmationIndex;
+
             const merged: AppStateData = {
               ...initial,
               ...prev,
               ...cloudData,
               affirmationImage: nextAffirmationImage,
+              affirmations: nextAffirmations,
+              currentAffirmationIndex: Math.max(0, Math.min(rawIdx, nextAffirmations.length - 1)),
               scheduledTasks: Array.isArray(cloudData.scheduledTasks) ? cloudData.scheduledTasks : (Array.isArray(prev.scheduledTasks) ? prev.scheduledTasks : initial.scheduledTasks),
               dailyTasks: Array.isArray(cloudData.dailyTasks) ? cloudData.dailyTasks : (Array.isArray(prev.dailyTasks) ? prev.dailyTasks : initial.dailyTasks),
               habits: Array.isArray(cloudData.habits) ? cloudData.habits : (Array.isArray(prev.habits) ? prev.habits : initial.habits),
               timeCategories: Array.isArray(cloudData.timeCategories) ? cloudData.timeCategories : (Array.isArray(prev.timeCategories) ? prev.timeCategories : initial.timeCategories),
-              affirmations: Array.isArray(cloudData.affirmations) ? cloudData.affirmations : (Array.isArray(prev.affirmations) ? prev.affirmations : initial.affirmations),
+              timeTracking: cloudData.timeTracking && typeof cloudData.timeTracking === 'object' ? cloudData.timeTracking : prev.timeTracking,
+              reflections: cloudData.reflections && typeof cloudData.reflections === 'object' ? cloudData.reflections : prev.reflections,
             };
             try {
               localStorage.setItem('myjourney_margono_db', JSON.stringify(prepareStateForStorageAndCloud(merged)));
@@ -421,6 +431,7 @@ export default function App() {
 
   const handleShuffleAffirmation = () => {
     playClickSound(appState.soundEnabled);
+    if (!appState.affirmations || appState.affirmations.length <= 1) return;
     const nextIndex = (appState.currentAffirmationIndex + 1) % appState.affirmations.length;
     saveState({ ...appState, currentAffirmationIndex: nextIndex });
   };
@@ -878,7 +889,7 @@ export default function App() {
     });
   };
 
-  // Custom Affirmation
+  // Custom Affirmation Settings
   const handleSaveCustomAffirmation = (text: string) => {
     playCelebrationSound(appState.soundEnabled);
     saveState({
@@ -888,6 +899,43 @@ export default function App() {
     });
     setIsCustomAffirmationOpen(false);
     showToast('Afirmasi baru berhasil disimpan!', 'success');
+  };
+
+  const handleSelectAffirmation = (index: number) => {
+    if (index < 0 || index >= appState.affirmations.length) return;
+    playClickSound(appState.soundEnabled);
+    saveState({ ...appState, currentAffirmationIndex: index });
+    showToast('Afirmasi aktif di banner berhasil diperbarui!', 'success');
+  };
+
+  const handleDeleteAffirmation = (index: number) => {
+    if (appState.affirmations.length <= 1) {
+      showToast('Minimal harus ada 1 kalimat afirmasi.', 'warning');
+      return;
+    }
+    const targetText = appState.affirmations[index] || 'Afirmasi';
+    requestConfirmDelete({
+      title: 'Hapus Kalimat Afirmasi?',
+      message: 'Apakah Anda yakin ingin menghapus kalimat afirmasi ini dari daftar?',
+      itemName: targetText,
+      confirmButtonText: 'Ya, Hapus Afirmasi',
+      onConfirm: () => {
+        playClickSound(appState.soundEnabled);
+        const updated = appState.affirmations.filter((_, i) => i !== index);
+        const nextIndex =
+          appState.currentAffirmationIndex >= updated.length
+            ? 0
+            : appState.currentAffirmationIndex > index
+            ? appState.currentAffirmationIndex - 1
+            : appState.currentAffirmationIndex;
+        saveState({
+          ...appState,
+          affirmations: updated,
+          currentAffirmationIndex: nextIndex
+        });
+        showToast('Kalimat afirmasi telah dihapus.', 'info');
+      }
+    });
   };
 
   // Export / Import (Excel & JSON)
@@ -1006,8 +1054,6 @@ export default function App() {
             onShuffle={handleShuffleAffirmation}
             onOpenImageModal={() => setIsImageModalOpen(true)}
             onOpenImageView={() => setIsImageViewOpen(true)}
-            onOpenPersonalNotes={() => setIsNotesOpen(true)}
-            onOpenCustomAffirmation={() => setIsCustomAffirmationOpen(true)}
           />
         </motion.div>
 
@@ -1016,7 +1062,7 @@ export default function App() {
           initial={{ opacity: 0, y: 22 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-30px' }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.55, ease: [0.22, 1, 0.3, 1] }}
         >
           <CalendarSection
             currentViewYear={currentViewYear}
@@ -1031,9 +1077,13 @@ export default function App() {
             onGoToToday={handleGoToToday}
             onToggleDailyTask={handleToggleDailyTask}
             onToggleScheduledTask={handleToggleScheduledTask}
+            onOpenPersonalNotes={() => setIsNotesOpen(true)}
             onOpenJournalTab={() => {
-              const el = document.getElementById('journal-section');
-              if (el) el.scrollIntoView({ behavior: 'smooth' });
+              setActiveFeatureSection('journal');
+              setTimeout(() => {
+                const el = document.getElementById('journal-section');
+                if (el) el.scrollIntoView({ behavior: 'smooth' });
+              }, 80);
             }}
             onCompleteFocusSession={() => {
               triggerSuperConfetti(canvasRef.current);
@@ -1050,14 +1100,9 @@ export default function App() {
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 px-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500 dark:text-slate-400">
-                  Panel Produktivitas
-                </p>
-                <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white truncate">
-                  Peralihan Antar Fitur Margono
-                </h3>
-              </div>
+              <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white truncate">
+                Panel Produktivitas
+              </h3>
             </div>
 
             {/* Segmented Controls: 6 Tab dengan warna tenang & serasi */}
@@ -1331,8 +1376,11 @@ export default function App() {
                   selectedDate={selectedDate}
                   reflections={appState.reflections}
                   affirmations={appState.affirmations}
+                  currentAffirmationIndex={appState.currentAffirmationIndex}
                   onSaveReflection={handleSaveReflection}
                   onOpenCustomAffirmation={() => setIsCustomAffirmationOpen(true)}
+                  onSelectAffirmation={handleSelectAffirmation}
+                  onDeleteAffirmation={handleDeleteAffirmation}
                   onOpenBackupModal={() => setIsBackupOpen(true)}
                   forceExpanded={true}
                 />
@@ -1442,8 +1490,11 @@ export default function App() {
                   selectedDate={selectedDate}
                   reflections={appState.reflections}
                   affirmations={appState.affirmations}
+                  currentAffirmationIndex={appState.currentAffirmationIndex}
                   onSaveReflection={handleSaveReflection}
                   onOpenCustomAffirmation={() => setIsCustomAffirmationOpen(true)}
+                  onSelectAffirmation={handleSelectAffirmation}
+                  onDeleteAffirmation={handleDeleteAffirmation}
                   onOpenBackupModal={() => setIsBackupOpen(true)}
                 />
               </div>

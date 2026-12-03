@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Zap, Target, Clock, Play, Pause, RotateCcw, Maximize2, Minimize2, Palette, Bell, CheckCircle2, ClipboardList, ListTodo, CalendarClock, Check, Plus, X, Sparkles } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, Play, Pause, RotateCcw, Maximize2, Minimize2, Palette, Bell, CheckCircle2, ClipboardList, ListTodo, CalendarClock, Check, Plus, X, StickyNote, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { DailyTask, ScheduledTask } from '../types';
 import { formatDateKey } from '../utils/initialData';
@@ -171,6 +171,7 @@ interface CalendarSectionProps {
   onNavigateMonth: (step: number) => void;
   onGoToToday: () => void;
   onOpenJournalTab: () => void;
+  onOpenPersonalNotes?: () => void;
   onCompleteFocusSession?: () => void;
   onPlayClickSound?: () => void;
   onToggleDailyTask?: (id: string) => void;
@@ -190,6 +191,7 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
   onNavigateMonth,
   onGoToToday,
   onOpenJournalTab,
+  onOpenPersonalNotes,
   onCompleteFocusSession,
   onPlayClickSound,
   onToggleDailyTask,
@@ -411,57 +413,63 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
 
   const todayStr = formatDateKey(todayDate);
   const selectedStr = formatDateKey(selectedDate);
-  const isSelectedToday = selectedStr === todayStr;
 
   // Calendar cells calculation
   const firstDay = new Date(currentViewYear, currentViewMonth, 1).getDay();
   const daysInMonth = new Date(currentViewYear, currentViewMonth + 1, 0).getDate();
   const prevMonthDays = new Date(currentViewYear, currentViewMonth, 0).getDate();
 
-  // Daily progress
-  const selectedDailyTasks = dailyTasks.filter(t => t.dateStr === selectedStr);
-  const totalDaily = selectedDailyTasks.length;
-  const completedDaily = selectedDailyTasks.filter(t => t.completed).length;
-  const dailyPct = totalDaily === 0 ? 0 : Math.round((completedDaily / totalDaily) * 100);
+  // Semua tugas belum selesai dalam 1 bulan tampilan kalender
+  const monthPrefix = `${currentViewYear}-${String(currentViewMonth + 1).padStart(2, '0')}`;
+  const monthDailyTasks = dailyTasks.filter(t => t.dateStr.startsWith(monthPrefix));
+  const monthScheduledTasks = scheduledTasks.filter(s => s.deadline && s.deadline.startsWith(monthPrefix));
 
-  // Monthly progress
-  let monthTotal = 0;
-  let monthCompleted = 0;
-  dailyTasks.forEach(t => {
-    const parts = t.dateStr.split('-');
-    if (parseInt(parts[0], 10) === currentViewYear && parseInt(parts[1], 10) - 1 === currentViewMonth) {
-      monthTotal++;
-      if (t.completed) monthCompleted++;
-    }
-  });
-  scheduledTasks.forEach(s => {
-    monthTotal++;
-    if (s.completed) monthCompleted++;
-  });
-  const monthlyPct = monthTotal === 0 ? 0 : Math.round((monthCompleted / monthTotal) * 100);
-  const daysLeftInMonth = Math.max(0, daysInMonth - todayDate.getDate());
+  const pendingMonthDaily = monthDailyTasks
+    .filter(t => !t.completed)
+    .sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+  const pendingMonthScheduled = monthScheduledTasks
+    .filter(s => !s.completed)
+    .sort((a, b) => a.deadline.localeCompare(b.deadline));
+
+  const totalMonthPending = pendingMonthDaily.length + pendingMonthScheduled.length;
+  const monthTotal = monthDailyTasks.length + monthScheduledTasks.length;
+  const pendingMonthPct = monthTotal === 0 ? 0 : Math.round((totalMonthPending / monthTotal) * 100);
+
+  // Gabungan tugas belum selesai dalam 1 bulan untuk daftar scroll ringkas
+  const combinedPendingMonthItems = [
+    ...pendingMonthDaily.map(t => ({
+      id: t.id,
+      kind: 'daily' as const,
+      title: t.title,
+      dateStr: t.dateStr
+    })),
+    ...pendingMonthScheduled.map(s => ({
+      id: s.id,
+      kind: 'scheduled' as const,
+      title: s.title,
+      dateStr: s.deadline
+    }))
+  ].sort((a, b) => a.dateStr.localeCompare(b.dateStr));
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* Kalender Bulanan */}
       <section className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/90 dark:border-slate-800 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-sky-300/60 dark:hover:border-sky-700/60">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
-          <div className="flex items-center gap-3">
-            <span className="w-1.5 h-10 rounded-full bg-emerald-500 shrink-0" />
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-1.5 h-9 rounded-full bg-emerald-500 shrink-0" />
             <div className="w-10 h-10 rounded-2xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <CalendarIcon className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">
-                Agenda & Kalender
-              </p>
-              <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
-                Kalender Bulanan <span className="text-slate-500 dark:text-slate-400 font-semibold">({monthNames[currentViewMonth]} {currentViewYear})</span>
-              </h3>
-            </div>
+            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+              {dayNamesFull[selectedDate.getDay()]}, {selectedDate.getDate()} {monthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}
+            </h3>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto">
+          <div className="flex items-center gap-2 self-end sm:self-auto shrink-0">
+            <span className="text-xs font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700">
+              {monthNames[currentViewMonth]} {currentViewYear}
+            </span>
             <button
               onClick={() => onNavigateMonth(-1)}
               className="p-2 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all active:scale-95 border border-slate-200 dark:border-slate-700 cursor-pointer"
@@ -1022,133 +1030,139 @@ export const CalendarSection: React.FC<CalendarSectionProps> = ({
         </div>
       </section>
 
-      {/* Sidebar Kartu Ringkasan */}
+      {/* Sidebar Kanan */}
       <section className="lg:col-span-4 space-y-3 sm:space-y-3.5">
-        <div className="flex items-center gap-2.5 pb-2.5 border-b border-slate-200 dark:border-slate-800">
-          <span className="w-1.5 h-7 rounded-full bg-slate-700 dark:bg-slate-300 shrink-0" />
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-500 dark:text-slate-400">
-              Ringkasan Hari Ini
-            </p>
-            <h3 className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white leading-tight">
-              Statistik & Progres
-            </h3>
-          </div>
+        {/* Tombol Catatan Saya */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenPersonalNotes && onOpenPersonalNotes()}
+            className="flex-1 py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-white font-bold text-sm shadow-sm border border-slate-800 dark:border-slate-700 flex items-center justify-center gap-2 cursor-pointer transition-all active:scale-[0.99]"
+            title="Buka Catatan Saya"
+          >
+            <StickyNote className="w-4 h-4 text-amber-400 shrink-0" />
+            <span>Catatan Saya</span>
+          </button>
+          <button
+            type="button"
+            onClick={onOpenJournalTab}
+            className="p-3 rounded-2xl bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 shadow-sm text-base transition-transform hover:scale-105 cursor-pointer shrink-0"
+            title="Buka Jurnal & Refleksi"
+          >
+            🌟
+          </button>
         </div>
 
-        {/* Tanggal Terpilih */}
-        <div className="bg-slate-900 dark:bg-slate-800/95 border border-slate-800 dark:border-slate-700/80 rounded-2xl p-4 text-white shadow-sm relative overflow-hidden">
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-[11px] uppercase font-semibold text-slate-400 tracking-wider">Tanggal Terpilih</p>
-              <h4 className="text-lg sm:text-xl font-black mt-0.5 text-white">
-                {dayNamesFull[selectedDate.getDay()]}, {selectedDate.getDate()} {shortMonthNames[selectedDate.getMonth()]} {selectedDate.getFullYear()}
-              </h4>
-              <p className="text-[11px] text-slate-300 mt-0.5 font-body">
-                {isSelectedToday ? 'Hari ini • Fokus pada agenda prioritas' : 'Melihat agenda tanggal terpilih'}
-              </p>
-            </div>
-            <div
-              className="text-2xl p-1.5 bg-white/10 rounded-xl cursor-pointer hover:scale-110 transition-transform"
-              onClick={onOpenJournalTab}
-              title="Buka Catatan & Refleksi"
-            >
-              🌟
-            </div>
-          </div>
-        </div>
-
-        {/* Progres Harian */}
-        <div className={`bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/90 dark:border-slate-800 transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-emerald-300/70 dark:hover:border-emerald-800/70 ${
-          dailyPct === 100 && totalDaily > 0 ? 'animate-celebrate-glow' : ''
-        }`}>
+        {/* Semua Tugas Belum Selesai Dalam 1 Bulan (Scrollable Top-3 View) */}
+        <div
+          className={`bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/90 dark:border-slate-800 transition-all duration-300 hover:shadow-md ${
+            totalMonthPending === 0 && monthTotal > 0 ? 'animate-celebrate-glow' : ''
+          }`}
+        >
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-1.5 h-6 rounded-full bg-emerald-500 shrink-0" />
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs shrink-0">
-                {dailyPct === 100 && totalDaily > 0 ? (
-                  <Sparkles className="w-4 h-4 text-emerald-500 animate-spin" style={{ animationDuration: '4s' }} />
+              <span
+                className={`w-1.5 h-5 rounded-full shrink-0 ${
+                  totalMonthPending === 0 ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}
+              />
+              <div
+                className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                  totalMonthPending === 0
+                    ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400'
+                    : 'bg-amber-50 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400'
+                }`}
+              >
+                {totalMonthPending === 0 ? (
+                  <CheckCircle2 className="w-4 h-4" />
                 ) : (
-                  <Zap className="w-3.5 h-3.5" />
+                  <AlertCircle className="w-4 h-4" />
                 )}
               </div>
-              <div className="min-w-0">
-                <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">Progres Harian</h4>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-body truncate">
-                  {completedDaily} dari {totalDaily} tugas beres
-                </p>
-              </div>
+              <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
+                Tugas Belum Selesai
+              </h4>
             </div>
-            <motion.span
-              key={dailyPct}
-              initial={{ scale: 1.2 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 0.25 }}
-              className="text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400 font-sans shrink-0"
-            >
-              {dailyPct}%
-            </motion.span>
-          </div>
-
-          <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200/80 dark:border-slate-700 relative">
-            <motion.div
-              className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full shadow-2xs relative overflow-hidden"
-              initial={{ width: 0 }}
-              animate={{ width: `${dailyPct}%` }}
-              transition={{ type: 'spring', stiffness: 80, damping: 14 }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
-            </motion.div>
-          </div>
-
-          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-body">
-            <span>{completedDaily}/{totalDaily} Tugas Saya</span>
-            <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700" />
-            <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-              {dailyPct === 100 && totalDaily > 0 ? 'Luar biasa! 100% 🎉' : 'Terus maju!'}
-            </span>
-          </div>
-        </div>
-
-        {/* Progres Bulanan */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-3.5 shadow-sm border border-slate-200/90 dark:border-slate-800 transition-all duration-300 hover:-translate-y-1 hover:shadow-md hover:border-sky-300/70 dark:hover:border-sky-800/70">
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-1.5 h-6 rounded-full bg-sky-500 shrink-0" />
-              <div className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 flex items-center justify-center font-bold text-xs shrink-0">
-                <Target className="w-3.5 h-3.5" />
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">Progres Bulanan</h4>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-body truncate">Pencapaian bulan ini</p>
-              </div>
+            <div className="text-right shrink-0">
+              <motion.span
+                key={totalMonthPending}
+                initial={{ scale: 1.2 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.25 }}
+                className={`text-base sm:text-lg font-black font-sans ${
+                  totalMonthPending === 0
+                    ? 'text-emerald-600 dark:text-emerald-400'
+                    : 'text-amber-600 dark:text-amber-400'
+                }`}
+              >
+                {totalMonthPending}
+              </motion.span>
+              <span className="text-[10px] font-semibold text-slate-400 ml-1">Tugas</span>
             </div>
-            <motion.span
-              key={monthlyPct}
-              initial={{ scale: 1.2 }}
-              animate={{ scale: 1 }}
-              transition={{ duration: 0.25 }}
-              className="text-base sm:text-lg font-black text-sky-600 dark:text-sky-400 font-sans shrink-0"
-            >
-              {monthlyPct}%
-            </motion.span>
           </div>
 
-          <div className="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200/80 dark:border-slate-700 relative">
+          <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-200/80 dark:border-slate-700 relative">
             <motion.div
-              className="h-full bg-gradient-to-r from-sky-500 to-indigo-500 rounded-full shadow-2xs relative overflow-hidden"
+              className={`h-full rounded-full ${
+                totalMonthPending === 0
+                  ? 'bg-emerald-500'
+                  : 'bg-gradient-to-r from-amber-500 to-rose-500'
+              }`}
               initial={{ width: 0 }}
-              animate={{ width: `${monthlyPct}%` }}
+              animate={{ width: `${totalMonthPending === 0 ? 100 : pendingMonthPct}%` }}
               transition={{ type: 'spring', stiffness: 80, damping: 14 }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
-            </motion.div>
+            />
           </div>
 
-          <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-body">
-            <span>{monthCompleted} tugas selesai</span>
-            <span className="font-semibold text-sky-600 dark:text-sky-400">{daysLeftInMonth} hari tersisa</span>
-          </div>
+          {/* Daftar Scrollable Tugas Belum Selesai (Tinggi Tetap ~3 Item) */}
+          {combinedPendingMonthItems.length > 0 ? (
+            <div className="mt-2.5 max-h-[116px] overflow-y-auto space-y-1.5 pr-1">
+              {combinedPendingMonthItems.map(item => {
+                const dayPart = item.dateStr.split('-')[2] || '';
+                return (
+                  <div
+                    key={`${item.kind}-${item.id}`}
+                    className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 text-[11px]"
+                  >
+                    <label className="flex items-center gap-2 min-w-0 flex-1 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={false}
+                        onChange={() => {
+                          if (item.kind === 'daily' && onToggleDailyTask) {
+                            onToggleDailyTask(item.id);
+                          } else if (item.kind === 'scheduled' && onToggleScheduledTask) {
+                            onToggleScheduledTask(item.id);
+                          }
+                        }}
+                        className="w-3.5 h-3.5 rounded accent-emerald-600 cursor-pointer shrink-0"
+                      />
+                      <span
+                        onClick={(e) => {
+                          e.preventDefault();
+                          const parts = item.dateStr.split('-');
+                          if (parts.length === 3) {
+                            onSelectDate(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
+                          }
+                        }}
+                        className="font-semibold text-slate-700 dark:text-slate-200 truncate hover:text-sky-600 dark:hover:text-sky-400"
+                        title={`${item.title} (${item.dateStr})`}
+                      >
+                        {item.title}
+                      </span>
+                    </label>
+                    <span className="text-[10px] font-bold text-slate-400 shrink-0">
+                      Tgl {parseInt(dayPart, 10) || '-'}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="mt-2.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+              {monthTotal > 0 ? 'Semua tugas bulan ini tuntas! 🎉' : 'Belum ada tugas terjadwal.'}
+            </p>
+          )}
         </div>
 
         {/* Fokus Timer Interaktif Samping Tanggal - Pilihan Tema Warna */}

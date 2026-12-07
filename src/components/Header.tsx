@@ -68,106 +68,95 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 glass-panel">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 min-h-18 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5 sm:gap-4">
-        {/* Brand Logo & Name */}
-        <div className="flex items-center gap-2.5 sm:gap-3">
-          <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-slate-900 dark:bg-slate-800 flex items-center justify-center text-white font-extrabold text-base sm:text-lg shadow-sm border border-slate-700/60 shrink-0">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4 sm:gap-8">
+        {/* Zone 1: Brand Wordmark */}
+        <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-slate-900 dark:bg-slate-800 flex items-center justify-center text-white font-bold text-sm border border-slate-700/60 shrink-0">
             MW
           </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight leading-none">
-                My Journey
-              </h1>
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                · Margono Wibowo
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Countdown Timer Sisa Waktu Produktif (hingga 22:00) - Rapi & Tidak Mencolok Berlebihan */}
-        <div
-          className={`px-3.5 sm:px-4 py-2 rounded-2xl border flex items-center gap-2.5 shadow-2xs transition-colors ${
-            countdown.isPast22
-              ? 'bg-slate-100 dark:bg-slate-800/90 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
-              : 'bg-slate-900 dark:bg-slate-800 text-white border-slate-800 dark:border-slate-700'
-          }`}
-          title="Sisa waktu produktif harian Margono wibowo hingga pukul 22:00 setiap harinya"
-        >
-          <div className={`p-1.5 rounded-xl ${countdown.isPast22 ? 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300' : 'bg-white/10 text-amber-300'} flex items-center justify-center shrink-0`}>
-            <Clock className="w-4 h-4" />
-          </div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2 leading-none">
-            <span className={`text-[11px] sm:text-xs font-semibold ${countdown.isPast22 ? 'text-slate-500 dark:text-slate-400' : 'text-slate-300'}`}>
-              {countdown.isPast22 ? 'Waktu Istirahat' : 'Sisa Waktu Produktif:'}
+          <div className="flex items-baseline gap-1.5 whitespace-nowrap">
+            <h1 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
+              My Journey
+            </h1>
+            <span className="hidden sm:inline text-xs font-medium text-slate-500 dark:text-slate-400">
+              · Margono Wibowo
             </span>
-            {countdown.isPast22 ? (
-              <span className="font-bold text-xs sm:text-sm font-mono tabular-nums mt-0.5 sm:mt-0">
-                Selesai (22:00)
-              </span>
-            ) : (
-              <span className="font-bold font-mono tabular-nums tracking-wider text-sm sm:text-base text-white mt-0.5 sm:mt-0">
-                {countdown.hours} : {countdown.minutes} : {countdown.seconds}
-              </span>
-            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
-          {/* Cloud Status Indicator */}
-          <div className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 flex items-center gap-1.5 text-xs font-medium">
-            {cloudStatus === 'syncing' && <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping" />}
-            {cloudStatus === 'synced' && <span className="w-2 h-2 rounded-full bg-emerald-500" />}
-            {cloudStatus === 'offline' && <span className="w-2 h-2 rounded-full bg-slate-400" />}
-            {cloudStatus === 'error' && <span className="w-2 h-2 rounded-full bg-rose-500" />}
-            <span className="hidden sm:inline">
-              {cloudStatus === 'syncing' && 'Menyimpan...'}
+        {/* Zone 2: Productive Countdown (Clean Inline Instrument) */}
+        <div
+          className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 whitespace-nowrap shrink-0"
+          title="Sisa waktu produktif harian Margono Wibowo hingga pukul 22:00 setiap harinya"
+        >
+          <Clock className={`w-3.5 h-3.5 shrink-0 ${countdown.isPast22 ? 'text-slate-400' : 'text-emerald-600 dark:text-emerald-400'}`} />
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {countdown.isPast22 ? 'Waktu Istirahat' : 'Sisa Produktif'}
+          </span>
+          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+          {countdown.isPast22 ? (
+            <span className="text-xs font-semibold font-mono tabular-nums text-slate-700 dark:text-slate-200">
+              Selesai (22:00)
+            </span>
+          ) : (
+            <span className="text-sm font-bold font-mono tabular-nums tracking-tight text-slate-900 dark:text-white">
+              {countdown.hours}:{countdown.minutes}:{countdown.seconds}
+            </span>
+          )}
+        </div>
+
+        {/* Zone 3: Workspace Controls */}
+        <div className="flex items-center gap-2 shrink-0">
+          {/* Cloud Sync Status */}
+          <div
+            className="hidden sm:flex items-center gap-1.5 px-2.5 h-9 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 text-xs font-medium whitespace-nowrap"
+            title="Status sinkronisasi Google Sheet"
+          >
+            {cloudStatus === 'syncing' && <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />}
+            {cloudStatus === 'synced' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />}
+            {cloudStatus === 'offline' && <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />}
+            {cloudStatus === 'error' && <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />}
+            <span>
+              {cloudStatus === 'syncing' && 'Menyimpan'}
               {cloudStatus === 'synced' && 'Tersinkron'}
               {cloudStatus === 'offline' && 'Lokal'}
-              {cloudStatus === 'error' && 'Gagal Sinkron'}
+              {cloudStatus === 'error' && 'Gagal'}
             </span>
           </div>
 
-          {/* Theme Toggle with Auto Schedule Support */}
+          {/* Theme Toggle */}
           <button
             onClick={onCycleThemeMode}
             type="button"
-            title="Klik untuk beralih mode: Otomatis (Jadwal Istirahat) -> Manual Terang -> Manual Gelap"
-            className="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-2 text-xs font-semibold cursor-pointer"
+            title="Beralih mode: Otomatis (Jadwal Istirahat) -> Manual Terang -> Manual Gelap"
+            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
             {themeMode === 'auto' ? (
-              <div className="flex items-center gap-1.5">
-                {darkMode ? (
-                  <Moon className="w-4 h-4 text-slate-400" />
-                ) : (
-                  <Sun className="w-4 h-4 text-amber-500" />
-                )}
-                <span className="hidden sm:inline">
-                  {darkMode ? 'Auto: Gelap' : 'Auto: Terang'}
-                </span>
-                <span className="sm:hidden text-[10px] font-bold">Auto</span>
-              </div>
+              <>
+                {darkMode ? <Moon className="w-3.5 h-3.5 text-slate-400" /> : <Sun className="w-3.5 h-3.5 text-amber-500" />}
+                <span className="hidden sm:inline">{darkMode ? 'Auto · Gelap' : 'Auto · Terang'}</span>
+                <span className="sm:hidden">Auto</span>
+              </>
             ) : darkMode ? (
-              <div className="flex items-center gap-1.5">
-                <Moon className="w-4 h-4 text-slate-400" />
-                <span className="hidden sm:inline">Gelap</span>
-                <span className="sm:hidden text-[10px]">Gelap</span>
-              </div>
+              <>
+                <Moon className="w-3.5 h-3.5 text-slate-400" />
+                <span>Gelap</span>
+              </>
             ) : (
-              <div className="flex items-center gap-1.5">
-                <Sun className="w-4 h-4 text-amber-500" />
-                <span className="hidden sm:inline">Terang</span>
-                <span className="sm:hidden text-[10px]">Terang</span>
-              </div>
+              <>
+                <Sun className="w-3.5 h-3.5 text-amber-500" />
+                <span>Terang</span>
+              </>
             )}
           </button>
 
           {/* Sound Toggle */}
           <button
             onClick={onToggleSound}
-            title={soundEnabled ? 'Bunyi Efek Suara Aktif' : 'Efek Suara Dimatikan'}
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:text-sky-600 dark:hover:text-sky-400 shadow-sm transition-all flex items-center gap-1.5 text-xs font-medium active:scale-95 cursor-pointer"
+            type="button"
+            title={soundEnabled ? 'Efek suara aktif' : 'Efek suara mati'}
+            aria-label={soundEnabled ? 'Matikan efek suara' : 'Aktifkan efek suara'}
+            className="w-9 h-9 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center justify-center shrink-0 cursor-pointer"
           >
             {soundEnabled ? (
               <Volume2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -179,10 +168,13 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Backup Button */}
           <button
             onClick={onOpenBackupModal}
-            title="Cadangkan Data"
-            className="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all active:scale-95 cursor-pointer"
+            type="button"
+            title="Cadangkan & Pulihkan Data"
+            aria-label="Cadangkan Data"
+            className="h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5 text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <HardDrive className="w-4 h-4" />
+            <HardDrive className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Cadangan</span>
           </button>
         </div>
       </div>

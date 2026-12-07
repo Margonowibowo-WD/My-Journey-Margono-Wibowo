@@ -1,5 +1,18 @@
 import React, { useState } from 'react';
-import { Plus, Edit2, Trash2, CheckCircle2, Calendar, Clock, AlertTriangle, Flame, Sparkles, ChevronDown, ChevronUp, Eye, EyeOff } from 'lucide-react';
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  ListTodo,
+  Calendar,
+  Clock,
+  Info,
+  Repeat,
+  StickyNote,
+  Eye,
+  EyeOff,
+  Check
+} from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DailyTask, ScheduledTask } from '../types';
 import { formatDateKey } from '../utils/initialData';
@@ -30,48 +43,48 @@ export function calculateDaysRemaining(deadlineStr: string): number {
   return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 }
 
-// Aturan Sisa Hari Catatan Jangan Sampai Lupa:
-// 1 - 5 = Mepet Deadline
-// 6 - 10 = Segera
-// 11 - 15 = Siap2
-// 16> = Masih Lama
 export function getDeadlineColorStyle(days: number) {
   if (days <= 0) {
     return {
       label: 'Expired',
-      badgeClass: 'bg-red-600 text-white border-red-500 font-extrabold shadow-xs',
-      cardBorderClass: 'border-l-4 border-l-red-600',
+      badgeClass: 'bg-rose-600 text-white',
+      textClass: 'text-rose-600 dark:text-rose-400',
+      borderClass: 'border-rose-300 dark:border-rose-800/80',
       isMepet: true
     };
   }
   if (days >= 1 && days <= 5) {
     return {
       label: 'Mepet Deadline',
-      badgeClass: 'bg-rose-600 text-white border-rose-500 font-extrabold shadow-xs',
-      cardBorderClass: 'border-l-4 border-l-rose-500',
+      badgeClass: 'bg-rose-600 text-white',
+      textClass: 'text-rose-600 dark:text-rose-400',
+      borderClass: 'border-rose-300 dark:border-rose-800/80',
       isMepet: true
     };
   }
   if (days >= 6 && days <= 10) {
     return {
       label: 'Segera',
-      badgeClass: 'bg-amber-500 text-white dark:bg-amber-600 border-amber-400 font-extrabold shadow-xs',
-      cardBorderClass: 'border-l-4 border-l-amber-500',
+      badgeClass: 'bg-amber-500 text-slate-950',
+      textClass: 'text-amber-600 dark:text-amber-400',
+      borderClass: 'border-amber-200 dark:border-amber-800/60',
       isMepet: false
     };
   }
   if (days >= 11 && days <= 15) {
     return {
       label: 'Siap2',
-      badgeClass: 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 font-bold',
-      cardBorderClass: 'border-l-4 border-l-emerald-500',
+      badgeClass: 'bg-emerald-600 text-white',
+      textClass: 'text-emerald-600 dark:text-emerald-400',
+      borderClass: 'border-emerald-200 dark:border-emerald-800/60',
       isMepet: false
     };
   }
   return {
     label: 'Masih Lama',
-    badgeClass: 'bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 border-sky-300 dark:border-sky-800 font-semibold',
-    cardBorderClass: 'border-l-4 border-l-sky-500',
+    badgeClass: 'bg-sky-600 text-white',
+    textClass: 'text-sky-600 dark:text-sky-400',
+    borderClass: 'border-slate-200 dark:border-slate-800',
     isMepet: false
   };
 }
@@ -81,7 +94,6 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
   todayDate,
   dailyTasks,
   scheduledTasks,
-  nationalHolidays,
   onToggleDailyTask,
   onEditDailyTask,
   onDeleteDailyTask,
@@ -90,10 +102,11 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
   onEditScheduledTask,
   onDeleteScheduledTask,
   onOpenAddScheduledTask,
-  onAdvanceRecurringScheduledTask,
   forceExpanded
 }) => {
   const [activeTab, setActiveTab] = useState<'daily' | 'scheduled'>('daily');
+  const [scheduledFilter, setScheduledFilter] = useState<'all' | 'mepet' | 'active' | 'done'>('all');
+  const [openNotesId, setOpenNotesId] = useState<string | null>(null);
   const [showInfoTooltip, setShowInfoTooltip] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(forceExpanded !== undefined ? !forceExpanded : true);
 
@@ -103,12 +116,11 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
     }
   }, [forceExpanded]);
 
-  const shortMonthNames = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const shortMonthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
   const selectedStr = formatDateKey(selectedDate);
   const isToday = selectedStr === formatDateKey(todayDate);
   const selectedYear = selectedDate.getFullYear();
 
-  // Daily Tasks for selected date (sorted by completion status)
   const myDailyList = dailyTasks.filter(t => t.dateStr === selectedStr);
   const pendingCount = myDailyList.filter(t => !t.completed).length;
   const completedDailyCount = myDailyList.filter(t => t.completed).length;
@@ -119,68 +131,71 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
     return 0;
   });
 
-  // Scheduled tasks sorted
   const sortedScheduled = [...scheduledTasks].sort((a, b) => {
     if (a.completed !== b.completed) return a.completed ? 1 : -1;
     return calculateDaysRemaining(a.deadline) - calculateDaysRemaining(b.deadline);
   });
 
+  const filteredScheduled = sortedScheduled.filter(task => {
+    if (scheduledFilter === 'mepet') return !task.completed && calculateDaysRemaining(task.deadline) <= 5;
+    if (scheduledFilter === 'active') return !task.completed;
+    if (scheduledFilter === 'done') return task.completed;
+    return true;
+  });
+
   const completedScheduledCount = scheduledTasks.filter(t => t.completed).length;
   const scheduledPct = scheduledTasks.length > 0 ? Math.round((completedScheduledCount / scheduledTasks.length) * 100) : 0;
-
-  // Count tasks that are mepet deadline (1-5 days or expired) and incomplete
   const mepetCount = scheduledTasks.filter(t => !t.completed && calculateDaysRemaining(t.deadline) <= 5).length;
 
-  const repeatBadges: Record<string, { label: string; icon: string; bg: string }> = {
-    daily: { label: 'Harian', icon: '🔁', bg: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' },
-    weekly: { label: 'Mingguan', icon: '📅', bg: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800' },
-    monthly: { label: 'Bulanan', icon: '🗓️', bg: 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800' },
-    '3months': { label: 'Per 3 Bulan', icon: '🗓️', bg: 'bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border-teal-200 dark:border-teal-800' },
-    '6months': { label: 'Per 6 Bulan', icon: '🗓️', bg: 'bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 border-cyan-200 dark:border-cyan-800' },
-    yearly: { label: 'Tahunan', icon: '🎂', bg: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' }
+  const repeatLabels: Record<string, string> = {
+    daily: 'Harian',
+    weekly: 'Mingguan',
+    monthly: 'Bulanan',
+    '3months': 'Per 3 Bulan',
+    '6months': 'Per 6 Bulan',
+    yearly: 'Tahunan'
   };
 
   return (
-    <section className="bg-white dark:bg-slate-900 rounded-3xl shadow-sm border border-slate-200/90 dark:border-slate-800 overflow-hidden transition-all duration-300 hover:shadow-md">
-      {/* Header Utama Section (Ringkas & Bersih) */}
-      <div className="px-5 sm:px-7 pt-5 sm:pt-6 pb-4">
-        <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+    <section className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/90 dark:border-slate-800 shadow-xs overflow-hidden">
+      <div className="px-5 sm:px-6 pt-5 pb-4">
+        <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-1.5 h-10 rounded-full bg-indigo-600 shrink-0" />
-            <div className="w-10 h-10 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center shrink-0 text-xl">
-              📋
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/70 dark:border-indigo-800/60 flex items-center justify-center shrink-0">
+              <ListTodo className="w-4 h-4" />
             </div>
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight truncate">
+            <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate">
               Pekerjaan Saya
             </h3>
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 shrink-0">
+
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
               {myDailyList.length + scheduledTasks.length} Agenda
             </span>
-            {/* Tombol Hide / Show dengan status dan animasi transisi halus */}
-            <button
-              type="button"
-              onClick={() => setIsCollapsed(prev => !prev)}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer"
-              title={isCollapsed ? 'Tampilkan Pekerjaan Saya' : 'Sembunyikan Pekerjaan Saya'}
-            >
-              {isCollapsed ? (
-                <>
-                  <Eye className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>Show</span>
-                </>
-              ) : (
-                <>
-                  <EyeOff className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
-                  <span>Hide</span>
-                </>
-              )}
-            </button>
+
+            {!forceExpanded && (
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(prev => !prev)}
+                className="h-8 px-3 rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 cursor-pointer whitespace-nowrap"
+              >
+                {isCollapsed ? (
+                  <>
+                    <Eye className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                    <span>Show</span>
+                  </>
+                ) : (
+                  <>
+                    <EyeOff className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <span>Hide</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Animated Wrapper untuk Show / Hide */}
         <AnimatePresence initial={false}>
           {!isCollapsed && (
             <motion.div
@@ -188,529 +203,422 @@ export const TasksSection: React.FC<TasksSectionProps> = ({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               className="overflow-hidden"
             >
-              {/* 2 TAB NAVIGATION: Catatan Harian vs Catatan Jangan Sampai Lupa */}
-              <div className="pt-3 pb-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 p-1.5 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/80 dark:border-slate-700/60 gap-1.5 sm:gap-2">
-                  {/* TAB 1 */}
+              {/* Sub-Tab Switcher */}
+              <div className="pt-4 pb-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60 gap-1">
                   <button
                     type="button"
                     onClick={() => setActiveTab('daily')}
-                    className={`py-2.5 px-3 sm:px-4 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                    className={`py-2 px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center justify-between gap-2 cursor-pointer whitespace-nowrap ${
                       activeTab === 'daily'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-md border border-slate-300 dark:border-slate-700'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-700/50'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-base shrink-0">📅</span>
-                      <span className="truncate font-extrabold">Catatan Harian</span>
-                    </div>
-                    <div className="shrink-0 flex items-center gap-1.5">
-                      {pendingCount > 0 ? (
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-200/90 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700">
-                          {pendingCount} Belum
-                        </span>
-                      ) : myDailyList.length > 0 ? (
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                          ✓ Tuntas ({myDailyList.length})
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                          0
-                        </span>
-                      )}
-                    </div>
+                    <span className="flex items-center gap-2 truncate">
+                      <Calendar className="w-4 h-4 text-slate-500 shrink-0" />
+                      <span className="truncate">Catatan Harian</span>
+                    </span>
+                    <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums shrink-0">
+                      {pendingCount > 0 ? `${pendingCount} Belum` : myDailyList.length > 0 ? 'Tuntas' : '0'}
+                    </span>
                   </button>
 
-                  {/* TAB 2 */}
                   <button
                     type="button"
                     onClick={() => setActiveTab('scheduled')}
-                    className={`py-2.5 px-3 sm:px-4 rounded-xl font-extrabold text-xs sm:text-sm transition-all flex items-center justify-between gap-2 cursor-pointer ${
+                    className={`py-2 px-3.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors flex items-center justify-between gap-2 cursor-pointer whitespace-nowrap ${
                       activeTab === 'scheduled'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-md border border-slate-300 dark:border-slate-700'
-                        : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-700/50'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                     }`}
                   >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="text-base shrink-0">⏰</span>
-                      <span className="truncate font-extrabold">Catatan Jangan Sampai Lupa</span>
-                    </div>
-                    <div className="shrink-0 flex items-center gap-1.5">
+                    <span className="flex items-center gap-2 truncate">
+                      <Clock className="w-4 h-4 text-indigo-500 shrink-0" />
+                      <span className="truncate">Catatan Jangan Sampai Lupa</span>
+                    </span>
+                    <span className="text-xs font-semibold tabular-nums shrink-0 flex items-center gap-2">
                       {mepetCount > 0 && (
-                        <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-600 text-white shadow-xs flex items-center gap-0.5">
-                          🔥 {mepetCount} Mepet
-                        </span>
+                        <span className="text-rose-600 dark:text-rose-400 font-bold">{mepetCount} Mepet</span>
                       )}
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
-                        {scheduledTasks.length} Agenda
-                      </span>
-                    </div>
+                      <span className="text-slate-500 dark:text-slate-400">{scheduledTasks.length}</span>
+                    </span>
                   </button>
                 </div>
               </div>
 
-              {/* ISI KONTEN DENGAN TRANSISI HALUS ANTAR TAB */}
               <div className="pt-1 pb-2">
                 <AnimatePresence mode="wait">
                   {activeTab === 'daily' ? (
                     <motion.div
                       key="tab-content-daily"
-                      initial={{ opacity: 0, y: 12 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -12 }}
-                      transition={{ duration: 0.25, ease: 'easeOut' }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2 }}
                     >
-                      {/* TAB 1: Catatan Harian (Warna Netral Nyaman Sesuai Permintaan) */}
-                      <div className="bg-white/95 dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative transition-all shadow-xs">
-                        <div>
-                          {/* Header Konten: Tanggal & Aksi Tambah */}
-                          <div className="flex items-center justify-between gap-3 mb-3.5 pb-3 border-b border-slate-200 dark:border-slate-800">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-1.5 h-6 rounded-full bg-slate-500 dark:bg-slate-400 shrink-0" />
-                              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                <span className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">
-                                  📅 {selectedDate.getDate()} {shortMonthNames[selectedDate.getMonth()]} {selectedYear}
+                      {/* Catatan Harian (Warna Netral Nyaman) */}
+                      <div className="space-y-4">
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 font-semibold">
+                            <span>
+                              {selectedDate.getDate()} {shortMonthNames[selectedDate.getMonth()]} {selectedYear}
+                            </span>
+                            {isToday && (
+                              <>
+                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="text-slate-500 dark:text-slate-400 font-medium">Hari Ini</span>
+                              </>
+                            )}
+                            {myDailyList.length > 0 && (
+                              <>
+                                <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">·</span>
+                                <span className="text-slate-500 dark:text-slate-400 font-medium tabular-nums">
+                                  {pendingCount > 0 ? `${pendingCount} belum selesai` : 'Semua tuntas'}
                                 </span>
-                                {isToday && (
-                                  <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700">
-                                    Hari Ini
-                                  </span>
-                                )}
-                                {/* Notifikasi Catatan Harian Bernuansa Netral Nyaman */}
-                                {pendingCount > 0 ? (
-                                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-0.5 rounded-full shadow-2xs flex items-center gap-1">
-                                    <span>⚠️ {pendingCount} Belum Selesai</span>
-                                  </span>
-                                ) : myDailyList.length > 0 ? (
-                                  <span className="text-[10px] sm:text-[11px] font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-0.5 rounded-full shadow-2xs flex items-center gap-1">
-                                    <span>✓ Semua Tuntas</span>
-                                  </span>
-                                ) : null}
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <button
-                                onClick={onOpenAddDailyTask}
-                                className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-bold shadow-xs flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
-                                title="Tambah Catatan Harian Pribadi"
-                              >
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>Tambah Tugas</span>
-                              </button>
-                            </div>
-                          </div>
-
-                          {/* Animasi Progress Bar Halus & Netral */}
-                          {myDailyList.length > 0 && (
-                            <div className="mb-4 p-3 rounded-2xl border transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md bg-slate-50/90 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800">
-                              <div className="flex items-center justify-between text-xs mb-1.5">
-                                <div className="flex items-center gap-1.5 font-bold min-w-0">
-                                  {dailyPct === 100 ? (
-                                    <span className="text-slate-700 dark:text-slate-200 flex items-center gap-1.5 truncate">
-                                      <Sparkles className="w-4 h-4 text-amber-500 animate-spin shrink-0" style={{ animationDuration: '4s' }} />
-                                      <span className="truncate">Target Harian Tuntas 100%! Luar Biasa! 🎉</span>
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-700 dark:text-slate-300 truncate">
-                                      Progres Tugas Harian: <strong className="text-slate-900 dark:text-white font-black">{completedDailyCount}</strong> dari {myDailyList.length} selesai
-                                    </span>
-                                  )}
-                                </div>
-                                <motion.span
-                                  key={dailyPct}
-                                  initial={{ scale: 1.25 }}
-                                  animate={{ scale: 1 }}
-                                  transition={{ duration: 0.25 }}
-                                  className={`font-black text-xs font-mono px-2 py-0.5 rounded-full shadow-2xs border shrink-0 ${
-                                    dailyPct === 100
-                                      ? 'bg-slate-800 dark:bg-slate-700 text-white border-slate-700 dark:border-slate-600'
-                                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-300 dark:border-slate-700'
-                                  }`}
-                                >
-                                  {dailyPct}%
-                                </motion.span>
-                              </div>
-
-                              {/* Bar Track & Animated Fill Netral */}
-                              <div className="w-full h-3 bg-white dark:bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700 shadow-inner relative">
-                                <motion.div
-                                  className="h-full rounded-full relative overflow-hidden shadow-xs bg-gradient-to-r from-slate-500 via-slate-600 to-slate-700 dark:from-slate-600 dark:via-slate-500 dark:to-slate-400"
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${dailyPct}%` }}
-                                  transition={{ type: 'spring', stiffness: 80, damping: 14 }}
-                                >
-                                  {/* Shimmer sweep animation over bar */}
-                                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
-                                </motion.div>
-                              </div>
-                            </div>
-                          )}
-
-                          <div className="space-y-2.5">
-                            {sortedDaily.length === 0 ? (
-                              <div className="text-center py-8 text-slate-400 dark:text-slate-500 text-xs font-body italic bg-white/50 dark:bg-slate-900/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
-                                <p className="text-base mb-1">📝</p>
-                                Belum ada agenda catatan harian di tanggal {selectedDate.getDate()} {shortMonthNames[selectedDate.getMonth()]} {selectedYear}.
-                              </div>
-                            ) : (
-                              sortedDaily.map(task => (
-                                <div
-                                  key={task.id}
-                                  className={`p-3 rounded-2xl ${
-                                    task.completed
-                                      ? 'bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 opacity-60 shadow-none'
-                                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700'
-                                  } flex items-center justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md`}
-                                >
-                                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                                    <input
-                                      type="checkbox"
-                                      checked={task.completed}
-                                      onChange={() => onToggleDailyTask(task.id)}
-                                      className="w-4 h-4 rounded text-slate-700 focus:ring-slate-500 cursor-pointer accent-slate-700 dark:accent-slate-400"
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                      <p
-                                        className={`text-xs sm:text-sm font-semibold truncate ${
-                                          task.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-800 dark:text-slate-100'
-                                        }`}
-                                      >
-                                        {task.title}
-                                      </p>
-                                    </div>
-                                  </div>
-                                  <div className="flex items-center gap-1 shrink-0">
-                                    {onEditDailyTask && (
-                                      <button
-                                        onClick={() => onEditDailyTask(task)}
-                                        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-sky-600 transition-colors cursor-pointer"
-                                        title="Edit Catatan Harian"
-                                      >
-                                        <Edit2 className="w-3.5 h-3.5" />
-                                      </button>
-                                    )}
-                                    <button
-                                      onClick={() => onDeleteDailyTask(task.id)}
-                                      className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                                      title="Hapus"
-                                    >
-                                      <Trash2 className="w-3.5 h-3.5" />
-                                    </button>
-                                  </div>
-                                </div>
-                              ))
+                              </>
                             )}
                           </div>
+
+                          <button
+                            type="button"
+                            onClick={onOpenAddDailyTask}
+                            className="h-9 px-3.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Tambah Tugas</span>
+                          </button>
+                        </div>
+
+                        {myDailyList.length > 0 && (
+                          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium text-slate-600 dark:text-slate-300">
+                                {dailyPct === 100
+                                  ? 'Target harian tuntas 100%'
+                                  : `${completedDailyCount} dari ${myDailyList.length} tugas selesai`}
+                              </span>
+                              <span className="font-bold font-mono tabular-nums text-slate-800 dark:text-slate-200">
+                                {dailyPct}%
+                              </span>
+                            </div>
+                            <div className="w-full h-2 bg-white dark:bg-slate-900 rounded-full overflow-hidden border border-slate-200/80 dark:border-slate-700">
+                              <motion.div
+                                className="h-full rounded-full bg-slate-700 dark:bg-slate-400"
+                                initial={{ width: 0 }}
+                                animate={{ width: `${dailyPct}%` }}
+                                transition={{ type: 'spring', stiffness: 90, damping: 16 }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="space-y-2">
+                          {sortedDaily.length === 0 ? (
+                            <div className="text-center py-8 px-4 text-slate-500 dark:text-slate-400 text-xs font-body bg-slate-50/70 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 space-y-2">
+                              <p>
+                                Belum ada catatan harian untuk {selectedDate.getDate()} {shortMonthNames[selectedDate.getMonth()]} {selectedYear}.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={onOpenAddDailyTask}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-xs hover:bg-slate-50 transition-colors cursor-pointer"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Catat Tugas Pertama</span>
+                              </button>
+                            </div>
+                          ) : (
+                            sortedDaily.map(task => (
+                              <div
+                                key={task.id}
+                                className={`px-3.5 py-2.5 rounded-xl border flex items-center justify-between gap-3 transition-colors ${
+                                  task.completed
+                                    ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 opacity-65'
+                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+                                }`}
+                              >
+                                <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={task.completed}
+                                    onChange={() => onToggleDailyTask(task.id)}
+                                    className="w-4 h-4 rounded text-slate-700 focus:ring-slate-500 cursor-pointer accent-slate-700 dark:accent-slate-400 shrink-0"
+                                  />
+                                  <span
+                                    className={`text-xs sm:text-sm font-medium truncate ${
+                                      task.completed
+                                        ? 'line-through text-slate-400 dark:text-slate-500'
+                                        : 'text-slate-800 dark:text-slate-100'
+                                    }`}
+                                  >
+                                    {task.title}
+                                  </span>
+                                </label>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {onEditDailyTask && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onEditDailyTask(task)}
+                                      className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                                      title="Edit Catatan Harian"
+                                    >
+                                      <Edit2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    onClick={() => onDeleteDailyTask(task.id)}
+                                    className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                                    title="Hapus"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))
+                          )}
                         </div>
                       </div>
                     </motion.div>
                   ) : (
                     <motion.div
                       key="tab-content-scheduled"
-                      initial={{ opacity: 0, y: 12 }}
+                      initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -12 }}
-                      transition={{ duration: 0.25, ease: 'easeOut' }}
+                      exit={{ opacity: 0, y: -8 }}
+                      transition={{ duration: 0.2 }}
                     >
-                      {/* TAB 2: Catatan Jangan Sampai Lupa */}
-                      <div className="bg-slate-50/80 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-col justify-between relative shadow-xs">
-                        <div>
-                          {/* Header Konten: Info & Aksi Tambah */}
-                          <div className="flex items-center justify-between gap-3 mb-3.5 pb-3 border-b border-slate-200 dark:border-slate-800 flex-wrap">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span className="w-1.5 h-6 rounded-full bg-indigo-500 shrink-0" />
-                              <div className="min-w-0 flex items-center gap-2 flex-wrap">
-                                <span className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100">
-                                  🎯 Daftar Pengingat & Jatuh Tempo
-                                </span>
-
-                                {/* Tombol "!" Info Sisa Hari */}
-                                <div className="relative inline-block group">
-                                  <button
-                                    type="button"
-                                    onClick={() => setShowInfoTooltip(!showInfoTooltip)}
-                                    className="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-950/80 text-indigo-900 dark:text-indigo-200 font-black text-[11px] flex items-center justify-center hover:bg-indigo-200 dark:hover:bg-indigo-800 transition-colors shadow-2xs cursor-pointer ring-1 ring-indigo-300 dark:ring-indigo-700"
-                                    title="Klik / Arahkan mouse untuk info Indikator Sisa Hari"
-                                  >
-                                    !
-                                  </button>
-
-                                  {/* Popup Tooltip */}
-                                  <div
-                                    className={`absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-40 w-64 p-3 rounded-2xl bg-white dark:bg-slate-900 shadow-2xl border border-indigo-200 dark:border-indigo-800 text-xs transition-all pointer-events-auto ${
-                                      showInfoTooltip ? 'block' : 'hidden group-hover:block'
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800 mb-2">
-                                      <span className="font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 text-xs">
-                                        <span>⏱️</span> Indikator Sisa Hari
-                                      </span>
-                                      <span className="text-[10px] text-slate-400">Batas Waktu</span>
-                                    </div>
-                                    <div className="space-y-1 text-[11px]">
-                                      <div className="flex items-center justify-between p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 font-bold">
-                                        <span>1 - 5 Hari</span>
-                                        <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px]">Mepet Deadline 🔥</span>
-                                      </div>
-                                      <div className="flex items-center justify-between p-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-bold">
-                                        <span>6 - 10 Hari</span>
-                                        <span className="px-1.5 py-0.5 rounded bg-amber-500 text-white text-[10px]">Segera ⚡</span>
-                                      </div>
-                                      <div className="flex items-center justify-between p-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-bold">
-                                        <span>11 - 15 Hari</span>
-                                        <span className="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 text-[10px]">Siap2 ⏳</span>
-                                      </div>
-                                      <div className="flex items-center justify-between p-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold">
-                                        <span>16&gt; Hari</span>
-                                        <span className="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 text-[10px]">Masih Lama 🍃</span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
+                      <div className="space-y-4">
+                        {/* Filter & Aksi */}
+                        <div className="flex items-center justify-between gap-3 flex-wrap">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <div className="flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60">
+                              {[
+                                { id: 'all', label: 'Semua' },
+                                { id: 'mepet', label: `Mepet (${mepetCount})` },
+                                { id: 'active', label: 'Aktif' },
+                                { id: 'done', label: 'Selesai' }
+                              ].map(opt => (
+                                <button
+                                  key={opt.id}
+                                  type="button"
+                                  onClick={() => setScheduledFilter(opt.id as typeof scheduledFilter)}
+                                  className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                                    scheduledFilter === opt.id
+                                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-2xs'
+                                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                                  }`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
                             </div>
 
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[11px] font-semibold text-indigo-800 dark:text-indigo-300 bg-white dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 px-2 py-0.5 rounded-full shadow-2xs">
-                                {scheduledTasks.filter(t => t.completed).length}/{scheduledTasks.length} Selesai
-                              </span>
+                            {/* Info Indikator Sisa Hari */}
+                            <div className="relative inline-block">
                               <button
-                                onClick={onOpenAddScheduledTask}
-                                className="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm flex items-center gap-1.5 cursor-pointer transition-all active:scale-95"
-                                title="Tambah Catatan Jangan Sampai Lupa Baru"
+                                type="button"
+                                onClick={() => setShowInfoTooltip(prev => !prev)}
+                                className="w-7 h-7 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
+                                title="Info Indikator Sisa Hari"
+                                aria-label="Info Indikator Sisa Hari"
                               >
-                                <Plus className="w-3.5 h-3.5" />
-                                <span>Tambah Catatan</span>
+                                <Info className="w-3.5 h-3.5" />
                               </button>
+
+                              {showInfoTooltip && (
+                                <div className="absolute left-0 top-full mt-2 z-40 w-60 p-3 rounded-xl bg-white dark:bg-slate-900 shadow-xl border border-slate-200 dark:border-slate-700 text-xs space-y-1.5">
+                                  <div className="font-bold text-slate-900 dark:text-white pb-1 border-b border-slate-100 dark:border-slate-800">
+                                    Indikator Batas Waktu
+                                  </div>
+                                  <div className="flex justify-between text-rose-600 dark:text-rose-400 font-semibold">
+                                    <span>1 – 5 Hari</span>
+                                    <span>Mepet Deadline</span>
+                                  </div>
+                                  <div className="flex justify-between text-amber-600 dark:text-amber-400 font-semibold">
+                                    <span>6 – 10 Hari</span>
+                                    <span>Segera</span>
+                                  </div>
+                                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400 font-semibold">
+                                    <span>11 – 15 Hari</span>
+                                    <span>Siap2</span>
+                                  </div>
+                                  <div className="flex justify-between text-sky-600 dark:text-sky-400 font-semibold">
+                                    <span>&gt; 15 Hari</span>
+                                    <span>Masih Lama</span>
+                                  </div>
+                                </div>
+                              )}
                             </div>
                           </div>
 
-                          {/* Animasi Progress Bar Halus & Memuaskan Saat Catatan Jangan Sampai Lupa Diselesaikan */}
-                          {scheduledTasks.length > 0 && (
-                            <div className={`mb-4 p-3 rounded-2xl border transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md ${
-                              scheduledPct === 100
-                                ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 shadow-sm animate-celebrate-glow'
-                                : 'bg-indigo-50/50 dark:bg-slate-800/60 border-indigo-200/70 dark:border-indigo-900/40'
-                            }`}>
-                              <div className="flex items-center justify-between text-xs mb-1.5">
-                                <div className="flex items-center gap-1.5 font-bold min-w-0">
-                                  {scheduledPct === 100 ? (
-                                    <span className="text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5 truncate">
-                                      <Sparkles className="w-4 h-4 text-emerald-500 animate-spin shrink-0" style={{ animationDuration: '4s' }} />
-                                      <span className="truncate">Semua Catatan & Deadline Tuntas 100%! 🎉</span>
-                                    </span>
-                                  ) : (
-                                    <span className="text-slate-700 dark:text-slate-200 truncate">
-                                      Progres Jatuh Tempo: <strong className="text-indigo-600 dark:text-indigo-400">{completedScheduledCount}</strong> dari {scheduledTasks.length} selesai
-                                    </span>
-                                  )}
-                                </div>
-                                <motion.span
-                                  key={scheduledPct}
-                                  initial={{ scale: 1.25 }}
-                                  animate={{ scale: 1 }}
-                                  transition={{ duration: 0.25 }}
-                                  className={`font-black text-xs font-mono px-2 py-0.5 rounded-full shadow-2xs border shrink-0 ${
-                                    scheduledPct === 100
-                                      ? 'bg-emerald-500 text-white border-emerald-400 shadow-emerald-500/20'
-                                      : 'bg-white dark:bg-slate-900 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-slate-700'
-                                  }`}
-                                >
-                                  {scheduledPct}%
-                                </motion.span>
-                              </div>
+                          <button
+                            type="button"
+                            onClick={onOpenAddScheduledTask}
+                            className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Tambah Catatan</span>
+                          </button>
+                        </div>
 
-                              {/* Bar Track & Animated Fill */}
-                              <div className="w-full h-3 bg-white dark:bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-200 dark:border-slate-700 shadow-inner relative">
-                                <motion.div
-                                  className={`h-full rounded-full relative overflow-hidden shadow-xs ${
-                                    scheduledPct === 100
-                                      ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-green-500 shadow-emerald-400/40'
-                                      : 'bg-gradient-to-r from-indigo-500 via-blue-500 to-cyan-500 shadow-indigo-400/30'
-                                  }`}
-                                  initial={{ width: 0 }}
-                                  animate={{ width: `${scheduledPct}%` }}
-                                  transition={{ type: 'spring', stiffness: 80, damping: 14 }}
-                                >
-                                  {/* Shimmer sweep animation over bar */}
-                                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent w-full h-full animate-progress-shimmer pointer-events-none" />
-                                </motion.div>
-                              </div>
+                        {scheduledTasks.length > 0 && (
+                          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-800 space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium text-slate-600 dark:text-slate-300">
+                                {scheduledPct === 100
+                                  ? 'Semua catatan jatuh tempo tuntas 100%'
+                                  : `${completedScheduledCount} dari ${scheduledTasks.length} catatan selesai`}
+                              </span>
+                              <span className="font-bold font-mono tabular-nums text-indigo-600 dark:text-indigo-400">
+                                {scheduledPct}%
+                              </span>
                             </div>
-                          )}
-
-                          <div className="space-y-2.5">
-                            {sortedScheduled.length === 0 ? (
-                              <div className="text-center py-8 text-slate-400 dark:text-slate-500 text-xs font-body italic bg-white/50 dark:bg-slate-900/40 rounded-2xl border border-dashed border-slate-200 dark:border-slate-800">
-                                <p className="text-base mb-1">⏰</p>
-                                Belum ada Catatan Jangan Sampai Lupa yang dijadwalkan.
-                              </div>
-                            ) : (
-                              sortedScheduled.map(task => {
-                                const days = calculateDaysRemaining(task.deadline);
-                                const style = getDeadlineColorStyle(days);
-                                const isTaskMepet = style.isMepet && !task.completed;
-                                const repeatInfo = task.repeat && repeatBadges[task.repeat];
-
-                                return (
-                                  <div
-                                    key={task.id}
-                                    className={`p-3.5 rounded-2xl ${
-                                      task.completed
-                                        ? 'bg-slate-50/70 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 opacity-60 shadow-none'
-                                        : isTaskMepet
-                                        ? 'task-mepet-deadline-pulse'
-                                        : `bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 ${style.cardBorderClass}`
-                                    } flex flex-col gap-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md`}
-                                  >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-start gap-3 flex-1 min-w-0">
-                            <input
-                              type="checkbox"
-                              checked={task.completed}
-                              onChange={() => onToggleScheduledTask(task.id)}
-                              className={`w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 ${
-                                isTaskMepet ? 'ring-2 ring-rose-500 ring-offset-1' : ''
-                              }`}
-                            />
-                            <div className="min-w-0 flex-1">
-                              <p
-                                className={`text-xs font-bold truncate flex items-center gap-1.5 ${
-                                  task.completed
-                                    ? 'line-through text-slate-400 dark:text-slate-500'
-                                    : isTaskMepet
-                                    ? 'text-rose-950 dark:text-rose-100 font-extrabold'
-                                    : 'text-slate-800 dark:text-slate-100'
+                            <div className="w-full h-2 bg-white dark:bg-slate-900 rounded-full overflow-hidden border border-slate-200/80 dark:border-slate-700">
+                              <motion.div
+                                className={`h-full rounded-full ${
+                                  scheduledPct === 100 ? 'bg-emerald-500' : 'bg-indigo-600'
                                 }`}
-                              >
-                                {isTaskMepet && !task.completed && (
-                                  <span className="text-rose-600 dark:text-rose-400 shrink-0" title="Perhatian: Mepet Deadline!">
-                                    🔥
-                                  </span>
-                                )}
-                                <span className="truncate">{task.title}</span>
-                              </p>
+                                initial={{ width: 0 }}
+                                animate={{ width: `${scheduledPct}%` }}
+                                transition={{ type: 'spring', stiffness: 90, damping: 16 }}
+                              />
+                            </div>
+                          </div>
+                        )}
 
-                              {/* 3 Tampilan Terpisah: 1. Deadline, 2. Sisa Hari (Jelas & Menonjol), 3. Tombol Keterangan (Hover) */}
-                              <div className="flex flex-wrap items-center gap-2 mt-2">
-                                {/* 1. Tampilan Deadline */}
-                                <div className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold text-xs border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center gap-1.5 shrink-0">
-                                  <span className="text-slate-400 font-medium">📅 Deadline:</span>
-                                  <span className="font-extrabold text-slate-900 dark:text-white">
-                                    {task.deadline || 'Tanpa Batas'}
-                                  </span>
-                                </div>
+                        <div className="space-y-2.5">
+                          {filteredScheduled.length === 0 ? (
+                            <div className="text-center py-8 px-4 text-slate-500 dark:text-slate-400 text-xs font-body bg-slate-50/70 dark:bg-slate-800/30 rounded-xl border border-dashed border-slate-200 dark:border-slate-800">
+                              Tidak ada catatan pada filter ini.
+                            </div>
+                          ) : (
+                            filteredScheduled.map(task => {
+                              const days = calculateDaysRemaining(task.deadline);
+                              const style = getDeadlineColorStyle(days);
+                              const isTaskMepet = style.isMepet && !task.completed;
+                              const repeatLabel = task.repeat && repeatLabels[task.repeat];
+                              const isNotesOpen = openNotesId === task.id;
 
-                                {/* 2. Tampilan Sisa Hari (Nampak Jelas & Menonjol) */}
-                                {task.completed ? (
-                                  <div className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-bold border border-slate-200 dark:border-slate-700 shrink-0 flex items-center gap-1">
-                                    <span>✓</span>
-                                    <span>Selesai</span>
-                                  </div>
-                                ) : days <= 5 ? (
-                                  <div className="px-3 py-1 rounded-xl bg-rose-600 text-white font-black text-xs shadow-md shadow-rose-500/30 flex items-center gap-1.5 border border-rose-500 animate-pulse shrink-0">
-                                    <span className="text-sm">🔥</span>
-                                    <span>{days > 0 ? `${days} Hari Lagi` : 'Lewat Deadline'}</span>
-                                    <span className="text-[10px] font-medium opacity-90">({style.label})</span>
-                                  </div>
-                                ) : days <= 10 ? (
-                                  <div className="px-3 py-1 rounded-xl bg-amber-500 text-white font-black text-xs shadow-md shadow-amber-500/20 flex items-center gap-1.5 border border-amber-400 shrink-0">
-                                    <span className="text-sm">⚡</span>
-                                    <span>{days} Hari Lagi</span>
-                                    <span className="text-[10px] font-medium opacity-90">({style.label})</span>
-                                  </div>
-                                ) : days <= 15 ? (
-                                  <div className="px-3 py-1 rounded-xl bg-emerald-600 text-white font-black text-xs shadow-md shadow-emerald-500/20 flex items-center gap-1.5 border border-emerald-500 shrink-0">
-                                    <span className="text-sm">⏳</span>
-                                    <span>{days} Hari Lagi</span>
-                                    <span className="text-[10px] font-medium opacity-90">({style.label})</span>
-                                  </div>
-                                ) : (
-                                  <div className="px-3 py-1 rounded-xl bg-sky-600 text-white font-black text-xs shadow-md shadow-sky-500/20 flex items-center gap-1.5 border border-sky-500 shrink-0">
-                                    <span className="text-sm">🍃</span>
-                                    <span>{days} Hari Lagi</span>
-                                    <span className="text-[10px] font-medium opacity-90">({style.label})</span>
-                                  </div>
-                                )}
+                              return (
+                                <div
+                                  key={task.id}
+                                  className={`p-3.5 rounded-xl border transition-colors ${
+                                    task.completed
+                                      ? 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/60 dark:border-slate-800/60 opacity-65'
+                                      : isTaskMepet
+                                      ? 'task-mepet-deadline-pulse'
+                                      : `bg-white dark:bg-slate-900 ${style.borderClass} hover:border-slate-300 dark:hover:border-slate-700`
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                                      <input
+                                        type="checkbox"
+                                        checked={task.completed}
+                                        onChange={() => onToggleScheduledTask(task.id)}
+                                        className="w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-600 shrink-0"
+                                      />
+                                      <div className="min-w-0 flex-1 space-y-1.5">
+                                        <p
+                                          className={`text-xs sm:text-sm font-semibold leading-snug ${
+                                            task.completed
+                                              ? 'line-through text-slate-400 dark:text-slate-500'
+                                              : 'text-slate-900 dark:text-slate-100'
+                                          }`}
+                                        >
+                                          {task.title}
+                                        </p>
 
-                                {/* 3. Tombol Keterangan (Saat mouse di atasnya muncul informasi keterangan) */}
-                                {task.notes && (
-                                  <div className="relative group inline-block shrink-0">
-                                    <button
-                                      type="button"
-                                      className="px-2.5 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center gap-1.5 transition-all shadow-2xs cursor-pointer active:scale-95"
-                                      title="Arahkan mouse atau klik untuk membaca keterangan tambahan"
-                                    >
-                                      <span>📝</span>
-                                      <span>Keterangan</span>
-                                    </button>
+                                        {/* Clean Unboxed Metadata Line */}
+                                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+                                          <span className="text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                                            {task.deadline || 'Tanpa Batas'}
+                                          </span>
 
-                                    {/* Popover Tooltip Keterangan saat mouse hover */}
-                                    <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-40 hidden group-hover:block group-focus:block bg-white dark:bg-slate-900 p-3.5 rounded-2xl shadow-2xl border-2 border-indigo-300 dark:border-indigo-700 text-xs w-72 max-w-[85vw] space-y-1.5 animate-pop-check pointer-events-auto">
-                                      <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
-                                        <span className="font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 text-xs">
-                                          <span>📝</span> Keterangan Tambahan
-                                        </span>
-                                        <span className="text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold font-mono">
-                                          Info
-                                        </span>
+                                          <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+
+                                          {task.completed ? (
+                                            <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+                                              <Check className="w-3 h-3" />
+                                              <span>Selesai</span>
+                                            </span>
+                                          ) : (
+                                            <span className={`font-bold tabular-nums ${style.textClass}`}>
+                                              {days > 0 ? `${days} Hari Lagi` : 'Lewat Deadline'} ({style.label})
+                                            </span>
+                                          )}
+
+                                          {repeatLabel && (
+                                            <>
+                                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                                              <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400 font-medium">
+                                                <Repeat className="w-3 h-3" />
+                                                <span>{repeatLabel}</span>
+                                              </span>
+                                            </>
+                                          )}
+
+                                          {task.notes && (
+                                            <>
+                                              <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                                              <button
+                                                type="button"
+                                                onClick={() => setOpenNotesId(isNotesOpen ? null : task.id)}
+                                                className="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                                              >
+                                                <StickyNote className="w-3 h-3" />
+                                                <span>{isNotesOpen ? 'Tutup Keterangan' : 'Keterangan'}</span>
+                                              </button>
+                                            </>
+                                          )}
+                                        </div>
+
+                                        {task.notes && isNotesOpen && (
+                                          <div className="mt-2 p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-300 font-body whitespace-pre-wrap leading-relaxed">
+                                            {task.notes}
+                                          </div>
+                                        )}
                                       </div>
-                                      <p className="text-slate-600 dark:text-slate-300 font-body leading-relaxed whitespace-pre-wrap text-[11px] max-h-48 overflow-y-auto">
-                                        {task.notes}
-                                      </p>
+                                    </div>
+
+                                    <div className="flex items-center gap-1 shrink-0">
+                                      <button
+                                        type="button"
+                                        onClick={() => onEditScheduledTask(task)}
+                                        className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-600 transition-colors cursor-pointer"
+                                        title="Edit Catatan"
+                                      >
+                                        <Edit2 className="w-3.5 h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => onDeleteScheduledTask(task.id)}
+                                        className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                                        title="Hapus"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
                                     </div>
                                   </div>
-                                )}
-
-                                {/* Lencana Pengulangan Rutin (jika ada) */}
-                                {repeatInfo && (
-                                  <div className={`px-2.5 py-1 rounded-xl border font-bold text-xs flex items-center gap-1 shrink-0 ${repeatInfo.bg}`}>
-                                    <span>{repeatInfo.icon}</span>
-                                    <span>{repeatInfo.label}</span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          {/* Action Buttons */}
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              onClick={() => onEditScheduledTask(task)}
-                              className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-indigo-600 transition-colors cursor-pointer"
-                              title="Edit Catatan"
-                            >
-                              <Edit2 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              onClick={() => onDeleteScheduledTask(task.id)}
-                              className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                              title="Hapus"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                                </div>
+                              );
+                            })
+                          )}
                         </div>
                       </div>
-                    );
-                  })
-                )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  </div>
-</motion.div>
-)}
-</AnimatePresence>
-</div>
-</section>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </section>
   );
 };
-

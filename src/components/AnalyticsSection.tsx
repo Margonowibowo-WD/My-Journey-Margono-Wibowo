@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { PieChart as PieIcon, TrendingUp, Clock, CheckCircle2 } from 'lucide-react';
+import { PieChart as PieIcon } from 'lucide-react';
 import { Habit, TimeCategory, DailyTask } from '../types';
 import { formatDateKey, normalizeHabitColor } from '../utils/initialData';
 
@@ -22,7 +22,6 @@ interface ChartSlice {
   percentage: number;
 }
 
-// Math helpers for SVG Pie & Doughnut charts
 function polarToCartesian(cx: number, cy: number, r: number, angleDegrees: number) {
   const angleInRadians = ((angleDegrees - 90) * Math.PI) / 180.0;
   return {
@@ -45,15 +44,12 @@ function describeDonutSlice(
 
   const p1 = polarToCartesian(cx, cy, rOuter, startAngle);
   const p2 = polarToCartesian(cx, cy, rOuter, actualEndAngle);
-
   const largeArc = delta > 180 ? 1 : 0;
 
   if (rInner <= 0) {
-    // Pie Slice
     return `M ${cx} ${cy} L ${p1.x} ${p1.y} A ${rOuter} ${rOuter} 0 ${largeArc} 1 ${p2.x} ${p2.y} Z`;
   }
 
-  // Doughnut Slice
   const p3 = polarToCartesian(cx, cy, rInner, actualEndAngle);
   const p4 = polarToCartesian(cx, cy, rInner, startAngle);
 
@@ -79,29 +75,28 @@ const SvgChartRenderer: React.FC<SvgChartRendererProps> = ({
   centerSubtitle,
   unit
 }) => {
-  const size = 280;
+  const size = 240;
   const cx = size / 2;
   const cy = size / 2;
-  const rOuter = 110;
-  const rInner = type === 'doughnut' ? 68 : 0;
+  const rOuter = 96;
+  const rInner = type === 'doughnut' ? 60 : 0;
 
   const totalValue = slices.reduce((acc, s) => acc + s.value, 0);
 
   if (totalValue === 0 || slices.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-center p-4">
-        <div className="w-28 h-28 rounded-full border-4 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center text-3xl mb-3 text-slate-400">
-          📊
+      <div className="flex flex-col items-center justify-center h-56 text-center p-4">
+        <div className="w-24 h-24 rounded-full border-2 border-dashed border-slate-300 dark:border-slate-700 flex items-center justify-center mb-3 text-slate-400">
+          <PieIcon className="w-6 h-6" />
         </div>
-        <p className="text-xs font-bold text-slate-600 dark:text-slate-300">Belum Ada Data</p>
+        <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">Belum Ada Data</p>
         <p className="text-[11px] text-slate-400 dark:text-slate-500 max-w-xs mt-1">
-          Catat aktivitas di tracker untuk melihat visualisasi grafik di sini.
+          Catat aktivitas di tracker untuk melihat grafik.
         </p>
       </div>
     );
   }
 
-  // Build slices with start and end angles
   let currentAngle = 0;
   const calculated = slices.map(slice => {
     const sliceAngle = (slice.value / totalValue) * 360;
@@ -118,40 +113,37 @@ const SvgChartRenderer: React.FC<SvgChartRendererProps> = ({
   const activeSlice = calculated.find(s => s.id === hoveredId);
 
   return (
-    <div className="relative flex flex-col items-center justify-center w-full">
+    <div className="relative flex flex-col items-center justify-center w-full gap-4">
       <div className="relative flex items-center justify-center">
         <svg
           width={size}
           height={size}
           viewBox={`0 0 ${size} ${size}`}
-          className="overflow-visible select-none drop-shadow-md"
+          className="overflow-visible select-none"
         >
-          <defs>
-            <filter id="chart-glow" x="-20%" y="-20%" width="140%" height="140%">
-              <feGaussianBlur stdDeviation="3.5" result="blur" />
-              <feComposite in="SourceGraphic" in2="blur" operator="over" />
-            </filter>
-          </defs>
-
           {calculated.map(slice => {
             const isHovered = hoveredId === slice.id;
-            const pathD = describeDonutSlice(cx, cy, isHovered ? rOuter + 7 : rOuter, rInner, slice.startAngle, slice.endAngle);
+            const pathD = describeDonutSlice(
+              cx,
+              cy,
+              isHovered ? rOuter + 5 : rOuter,
+              rInner,
+              slice.startAngle,
+              slice.endAngle
+            );
 
             return (
               <path
                 key={slice.id}
                 d={pathD}
                 fill={slice.color}
-                className="cursor-pointer transition-all duration-300"
+                className="cursor-pointer transition-opacity duration-200 stroke-white dark:stroke-slate-900"
                 style={{
-                  opacity: hoveredId && !isHovered ? 0.45 : 1,
-                  transformOrigin: `${cx}px ${cy}px`,
-                  filter: isHovered ? 'url(#chart-glow)' : undefined
+                  opacity: hoveredId && !isHovered ? 0.35 : 1
                 }}
                 onMouseEnter={() => onHover(slice.id)}
                 onMouseLeave={() => onHover(null)}
-                stroke="#ffffff"
-                strokeWidth={calculated.length > 1 ? 2.5 : 0}
+                strokeWidth={calculated.length > 1 ? 2 : 0}
               >
                 <title>{`${slice.name}: ${slice.value} ${unit} (${slice.percentage.toFixed(1)}%)`}</title>
               </path>
@@ -159,59 +151,62 @@ const SvgChartRenderer: React.FC<SvgChartRendererProps> = ({
           })}
         </svg>
 
-        {/* Doughnut Center Info (Tetap Bersih & Konsisten) */}
         {type === 'doughnut' && (
           <div
             className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center px-4"
             style={{ width: size, height: size }}
           >
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-                {centerSubtitle || 'Total'}
-              </p>
-              <p className="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-tight mt-0.5">
-                {centerTitle || `${totalValue} ${unit}`}
-              </p>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-                {slices.length} Kategori
-              </p>
-            </div>
+            <p className="text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+              {activeSlice ? activeSlice.name : centerSubtitle || 'Total'}
+            </p>
+            <p className="text-lg font-bold font-mono tabular-nums text-slate-900 dark:text-white leading-tight mt-0.5">
+              {activeSlice ? `${activeSlice.value} ${unit}` : centerTitle || `${totalValue} ${unit}`}
+            </p>
+            <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 font-medium tabular-nums">
+              {activeSlice ? `${activeSlice.percentage.toFixed(1)}%` : `${slices.length} Kategori`}
+            </p>
           </div>
         )}
       </div>
 
-      {/* Rincian Detail Interaktif di Bawah Grafik (Hanya Muncul saat Mouse di Atas Irisan) */}
-      <div className="mt-3.5 min-h-[42px] flex items-center justify-center w-full px-2">
-        {activeSlice ? (
-          <div
-            className="px-4 py-1.5 rounded-2xl bg-white dark:bg-slate-800 border-2 shadow-md flex items-center gap-2.5 animate-pop-check transition-all max-w-full truncate"
-            style={{ borderColor: activeSlice.color }}
-          >
-            <span className="w-3.5 h-3.5 rounded-full shrink-0 shadow-xs" style={{ backgroundColor: activeSlice.color }} />
-            <span className="text-base">{activeSlice.emoji || '📌'}</span>
-            <span className="font-extrabold text-xs text-slate-900 dark:text-white truncate max-w-[140px] sm:max-w-[200px]">
-              {activeSlice.name}
-            </span>
-            <span className="font-black text-xs text-sky-600 dark:text-sky-400 shrink-0">
-              {activeSlice.value} {unit}
-            </span>
-            <span className="text-[10px] font-black px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 shrink-0 font-mono">
-              {activeSlice.percentage.toFixed(1)}%
-            </span>
-          </div>
-        ) : (
-          <div className="px-3.5 py-1.5 rounded-full bg-slate-100/90 dark:bg-slate-800/90 text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 border border-slate-200/60 dark:border-slate-700/60 shadow-2xs">
-            <span>👆</span>
-            <span>Arahkan mouse ke irisan grafik untuk melihat detailnya</span>
-          </div>
-        )}
+      {/* Compact Scannable Legend */}
+      <div className="w-full space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+        {calculated.map(slice => {
+          const isHovered = hoveredId === slice.id;
+          return (
+            <div
+              key={`legend-${slice.id}`}
+              onMouseEnter={() => onHover(slice.id)}
+              onMouseLeave={() => onHover(null)}
+              className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-xs cursor-pointer transition-colors ${
+                isHovered
+                  ? 'bg-slate-100 dark:bg-slate-800'
+                  : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+              }`}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: slice.color }} />
+                <span className="font-medium text-slate-700 dark:text-slate-200 truncate">
+                  {slice.name}
+                </span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums">
+                <span className="font-semibold text-slate-900 dark:text-white">
+                  {slice.value} {unit}
+                </span>
+                <span className="text-[11px] text-slate-400 w-11 text-right">
+                  {slice.percentage.toFixed(0)}%
+                </span>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 };
 
 export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
-  dailyTasks = [],
   habits,
   timeCategories,
   timeTracking,
@@ -234,7 +229,6 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
   const daysInMonth = new Date(currentViewYear, currentViewMonth + 1, 0).getDate();
   const selectedDateStr = formatDateKey(selectedDate);
 
-  // 1. Time Tracker Analytics Data Calculation
   const timeSlices = useMemo<ChartSlice[]>(() => {
     const categoryMap: Record<string, TimeCategory> = {};
     timeCategories.forEach(c => {
@@ -245,7 +239,6 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
     let totalHours = 0;
 
     if (timeFilterMode === 'month') {
-      // Calculate for the current view month
       for (let day = 1; day <= daysInMonth; day++) {
         const dateStr = `${currentViewYear}-${String(currentViewMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
         const dayData = timeTracking[dateStr] || {};
@@ -258,7 +251,6 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
         }
       }
     } else {
-      // Calculate for selected single day
       const dayData = timeTracking[selectedDateStr] || {};
       for (let h = 0; h < 24; h++) {
         const catId = dayData[h];
@@ -277,7 +269,7 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
         return {
           id: catId,
           name: cat ? cat.name : 'Lainnya',
-          emoji: cat?.emoji || '⏱️',
+          emoji: cat?.emoji,
           value: count,
           color: cat?.color || '#3b82f6',
           percentage: (count / totalHours) * 100
@@ -289,7 +281,6 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
   const totalTimeHours = useMemo(() => timeSlices.reduce((acc, s) => acc + s.value, 0), [timeSlices]);
   const topTimeCategory = timeSlices[0] || null;
 
-  // 2. Habit Tracker Analytics Data Calculation
   const habitSlices = useMemo<ChartSlice[]>(() => {
     if (!habits || habits.length === 0) return [];
 
@@ -306,7 +297,6 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
       return {
         id: h.id,
         name: h.name,
-        emoji: '✓',
         value: count,
         color: normalizeHabitColor(h.color),
         percentage: 0
@@ -329,207 +319,178 @@ export const AnalyticsSection: React.FC<AnalyticsSectionProps> = ({
   const topHabit = habitSlices[0] || null;
 
   return (
-    <section className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200/90 dark:border-slate-800 space-y-6 transition-all duration-300 hover:shadow-md">
-      {/* Header Utama Grafik */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
-        <div className="flex items-center gap-3">
-          <span className="w-1.5 h-11 rounded-full bg-sky-600 shrink-0" />
-          <div className="w-11 h-11 rounded-2xl bg-sky-50 dark:bg-sky-950/70 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center shrink-0">
-            <PieIcon className="w-5 h-5" />
+    <section className="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-5">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-200/70 dark:border-sky-800/60 flex items-center justify-center shrink-0">
+            <PieIcon className="w-4 h-4" />
           </div>
-          <div className="min-w-0 flex items-center gap-2 flex-wrap">
-            <h3 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white leading-tight">
-              Grafik Doughnut &amp; Pie Chart Tracker
-            </h3>
-            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-              · {monthNames[currentViewMonth]} {currentViewYear}
-            </span>
-          </div>
+          <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate">
+            Grafik Doughnut &amp; Pie Chart Tracker
+          </h3>
         </div>
 
-        {/* Quick Highlights Summary Badges */}
-        <div className="flex items-center gap-2 flex-wrap self-start sm:self-auto">
-          <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-sky-500" />
-            <span>{totalTimeHours} Jam Tercatat</span>
-          </div>
-          <div className="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
-            <span>{totalHabitCompletions} Ceklis Habit</span>
-          </div>
+        <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+          <span>{monthNames[currentViewMonth]} {currentViewYear}</span>
+          <span aria-hidden="true">·</span>
+          <span>{totalTimeHours} Jam</span>
+          <span aria-hidden="true">·</span>
+          <span>{totalHabitCompletions} Ceklis Habit</span>
         </div>
       </div>
 
-      {/* Grid 2 Kolom: Time Tracker vs Habit Tracker */}
+      {/* Grid 2 Kolom */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* KARTU 1: Time Tracker 24 Jam Charts */}
-        <div className="bg-white/95 dark:bg-slate-900/95 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-sky-300 dark:hover:border-sky-700">
-          <div>
-            {/* Header Kartu */}
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-sky-500" />
-                <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span>⏱️ Time Tracker 24 Jam</span>
-                </h4>
+        {/* Time Tracker Charts */}
+        <div className="rounded-xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/50 space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-slate-800 flex-wrap">
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              Time Tracker 24 Jam
+            </h4>
+
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setTimeFilterMode('month')}
+                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                    timeFilterMode === 'month'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  Bulan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTimeFilterMode('day')}
+                  className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
+                    timeFilterMode === 'day'
+                      ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-2xs'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  Hari Ini
+                </button>
               </div>
 
-              {/* Controls: Chart Type Toggle & Time Filter */}
-              <div className="flex items-center gap-2">
-                <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[11px] font-bold">
-                  <button
-                    onClick={() => setTimeFilterMode('month')}
-                    className={`px-2 py-1 rounded-lg transition-all cursor-pointer ${
-                      timeFilterMode === 'month'
-                        ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                    }`}
-                    title="Statistik Sebulan Penuh"
-                  >
-                    Bulan
-                  </button>
-                  <button
-                    onClick={() => setTimeFilterMode('day')}
-                    className={`px-2 py-1 rounded-lg transition-all cursor-pointer ${
-                      timeFilterMode === 'day'
-                        ? 'bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                    }`}
-                    title="Statistik Tanggal Terpilih"
-                  >
-                    Hari Ini
-                  </button>
-                </div>
-
-                <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[11px] font-bold">
-                  <button
-                    onClick={() => setTimeChartType('doughnut')}
-                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-                      timeChartType === 'doughnut'
-                        ? 'bg-sky-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                    }`}
-                    title="Grafik Donat (Doughnut)"
-                  >
-                    <span>🍩 Donat</span>
-                  </button>
-                  <button
-                    onClick={() => setTimeChartType('pie')}
-                    className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-                      timeChartType === 'pie'
-                        ? 'bg-sky-600 text-white shadow-xs'
-                        : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                    }`}
-                    title="Grafik Pai (Pie)"
-                  >
-                    <span>🥧 Pai</span>
-                  </button>
-                </div>
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setTimeChartType('doughnut')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                    timeChartType === 'doughnut'
+                      ? 'bg-sky-600 text-white'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  Donat
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTimeChartType('pie')}
+                  className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                    timeChartType === 'pie'
+                      ? 'bg-sky-600 text-white'
+                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                  }`}
+                >
+                  Pai
+                </button>
               </div>
             </div>
+          </div>
 
-            {/* Statistik Sorotan Singkat */}
-            <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Jam Terekam</p>
-                <p className="text-base font-black text-slate-900 dark:text-white mt-0.5">
-                  {totalTimeHours} <span className="text-[11px] font-semibold text-slate-500">Jam</span>
-                </p>
-              </div>
-              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Aktivitas Terbanyak</p>
-                <p className="text-base font-black text-sky-700 dark:text-sky-300 mt-0.5 truncate">
-                  {topTimeCategory ? `${topTimeCategory.emoji} ${topTimeCategory.name}` : '-'}
-                </p>
-              </div>
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Total Jam Terekam</p>
+              <p className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
+                {totalTimeHours} Jam
+              </p>
             </div>
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Aktivitas Terbanyak</p>
+              <p className="text-sm font-bold text-sky-600 dark:text-sky-400 mt-1 truncate">
+                {topTimeCategory ? topTimeCategory.name : '-'}
+              </p>
+            </div>
+          </div>
 
-            {/* Chart Area */}
-            <div className="pt-5 pb-2 flex justify-center">
-              <SvgChartRenderer
-                slices={timeSlices}
-                type={timeChartType}
-                hoveredId={hoveredTimeSlice}
-                onHover={setHoveredTimeSlice}
-                centerTitle={`${totalTimeHours} Jam`}
-                centerSubtitle="Total Jam"
-                unit="Jam"
-              />
-            </div>
+          <div className="pt-2">
+            <SvgChartRenderer
+              slices={timeSlices}
+              type={timeChartType}
+              hoveredId={hoveredTimeSlice}
+              onHover={setHoveredTimeSlice}
+              centerTitle={`${totalTimeHours} Jam`}
+              centerSubtitle="Total Jam"
+              unit="Jam"
+            />
           </div>
         </div>
 
-        {/* KARTU 2: Habit Tracker Matrix Charts */}
-        <div className="bg-white/95 dark:bg-slate-900/95 rounded-3xl p-5 sm:p-6 border border-slate-200/90 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:border-emerald-300 dark:hover:border-emerald-700">
-          <div>
-            {/* Header Kartu */}
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800 flex-wrap">
-              <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-1.5">
-                  <span>✅ Habit Tracker Matrix</span>
-                </h4>
-              </div>
+        {/* Habit Tracker Charts */}
+        <div className="rounded-xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/50 space-y-4">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/70 dark:border-slate-800 flex-wrap">
+            <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+              Habit Tracker Matrix
+            </h4>
 
-              {/* Controls: Chart Type Toggle */}
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-xl text-[11px] font-bold">
-                <button
-                  onClick={() => setHabitChartType('doughnut')}
-                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-                    habitChartType === 'doughnut'
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                  }`}
-                  title="Grafik Donat (Doughnut)"
-                >
-                  <span>🍩 Donat</span>
-                </button>
-                <button
-                  onClick={() => setHabitChartType('pie')}
-                  className={`px-2.5 py-1 rounded-lg transition-all flex items-center gap-1 cursor-pointer ${
-                    habitChartType === 'pie'
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
-                  }`}
-                  title="Grafik Pai (Pie)"
-                >
-                  <span>🥧 Pai</span>
-                </button>
-              </div>
+            <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-0.5 rounded-lg text-[11px] font-semibold">
+              <button
+                type="button"
+                onClick={() => setHabitChartType('doughnut')}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  habitChartType === 'doughnut'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                }`}
+              >
+                Donat
+              </button>
+              <button
+                type="button"
+                onClick={() => setHabitChartType('pie')}
+                className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+                  habitChartType === 'pie'
+                    ? 'bg-emerald-600 text-white'
+                    : 'text-slate-500 hover:text-slate-800 dark:hover:text-white'
+                }`}
+              >
+                Pai
+              </button>
             </div>
+          </div>
 
-            {/* Statistik Sorotan Singkat */}
-            <div className="grid grid-cols-2 gap-2 mt-3 text-xs">
-              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Total Ceklis Selesai</p>
-                <p className="text-base font-black text-slate-900 dark:text-white mt-0.5">
-                  {totalHabitCompletions} <span className="text-[11px] font-semibold text-slate-500">Hari</span>
-                </p>
-              </div>
-              <div className="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/70">
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Kebiasaan Terajin</p>
-                <p className="text-base font-black text-emerald-700 dark:text-emerald-300 mt-0.5 truncate">
-                  {topHabit ? `🏆 ${topHabit.name}` : '-'}
-                </p>
-              </div>
+          <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Total Ceklis Selesai</p>
+              <p className="text-base font-bold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
+                {totalHabitCompletions} Hari
+              </p>
             </div>
+            <div className="p-3 rounded-lg bg-white dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">Kebiasaan Terajin</p>
+              <p className="text-sm font-bold text-emerald-600 dark:text-emerald-400 mt-1 truncate">
+                {topHabit ? topHabit.name : '-'}
+              </p>
+            </div>
+          </div>
 
-            {/* Chart Area */}
-            <div className="pt-5 pb-2 flex justify-center">
-              <SvgChartRenderer
-                slices={habitSlices}
-                type={habitChartType}
-                hoveredId={hoveredHabitSlice}
-                onHover={setHoveredHabitSlice}
-                centerTitle={`${overallComplianceRate.toFixed(0)}%`}
-                centerSubtitle="Kepatuhan"
-                unit="Hari"
-              />
-            </div>
+          <div className="pt-2">
+            <SvgChartRenderer
+              slices={habitSlices}
+              type={habitChartType}
+              hoveredId={hoveredHabitSlice}
+              onHover={setHoveredHabitSlice}
+              centerTitle={`${overallComplianceRate.toFixed(0)}%`}
+              centerSubtitle="Kepatuhan"
+              unit="Hari"
+            />
           </div>
         </div>
       </div>
-
     </section>
   );
 };

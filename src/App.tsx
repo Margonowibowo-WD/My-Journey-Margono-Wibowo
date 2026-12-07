@@ -115,7 +115,7 @@ export default function App() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
   const [currentViewMonth, setCurrentViewMonth] = useState<number>(today.getMonth());
   const [currentViewYear, setCurrentViewYear] = useState<number>(today.getFullYear());
-  const [activeFeatureSection, setActiveFeatureSection] = useState<'all' | 'tasks' | 'habit' | 'time' | 'journal' | 'analytics'>('all');
+  const [activeFeatureSection, setActiveFeatureSection] = useState<'all' | 'tasks' | 'habit' | 'time' | 'journal' | 'analytics'>('tasks');
   const selectedDateStr = formatDateKey(selectedDate);
   const pendingDailyCount = appState.dailyTasks.filter(t => t.dateStr === selectedDateStr && !t.completed).length;
 
@@ -1009,19 +1009,18 @@ export default function App() {
       <canvas ref={canvasRef} id="celebrationCanvas" className="fixed inset-0 pointer-events-none z-50 w-screen h-screen" />
 
       {/* Toast Notifications */}
-      <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2.5 pointer-events-none max-w-sm w-full px-4 sm:px-0">
+      <div className="fixed top-5 right-5 z-50 flex flex-col items-end gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0">
         {toasts.map(toast => {
           const typeClasses = {
-            success: 'bg-emerald-600 dark:bg-emerald-500 text-white shadow-xl border border-emerald-300',
-            warning: 'bg-amber-600 dark:bg-amber-500 text-white shadow-xl border border-amber-300',
-            info: 'bg-slate-900 dark:bg-slate-800 text-white shadow-xl border border-slate-700'
+            success: 'bg-emerald-600 text-white shadow-lg border border-emerald-500/40',
+            warning: 'bg-amber-600 text-white shadow-lg border border-amber-500/40',
+            info: 'bg-slate-900 dark:bg-slate-800 text-white shadow-lg border border-slate-700'
           };
           return (
             <div
               key={toast.id}
-              className={`p-3.5 rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 pointer-events-auto transition-all animate-pop-check ${typeClasses[toast.type]}`}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 pointer-events-auto transition-all animate-pop-check ${typeClasses[toast.type]}`}
             >
-              <span>🎯</span>
               <span>{toast.message}</span>
             </div>
           );
@@ -1040,13 +1039,13 @@ export default function App() {
       />
 
       {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-7">
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 sm:space-y-6">
         {/* Affirmation Banner */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 12 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-20px' }}
-          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
         >
           <Banner
             currentAffirmation={appState.affirmations[appState.currentAffirmationIndex] || appState.affirmations[0]}
@@ -1059,10 +1058,10 @@ export default function App() {
 
         {/* Calendar Section + Summary Cards */}
         <motion.div
-          initial={{ opacity: 0, y: 22 }}
+          initial={{ opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-30px' }}
-          transition={{ duration: 0.55, ease: [0.22, 1, 0.3, 1] }}
+          viewport={{ once: true, margin: '-20px' }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         >
           <CalendarSection
             currentViewYear={currentViewYear}
@@ -1088,174 +1087,133 @@ export default function App() {
             onCompleteFocusSession={() => {
               triggerSuperConfetti(canvasRef.current);
               playFanfareSound(appState.soundEnabled);
-              showToast('🎉 Luar biasa! Sesi fokus produktif Margono telah selesai.', 'success');
+              showToast('Sesi fokus produktif Margono telah selesai.', 'success');
             }}
             onPlayClickSound={() => playClickSound(appState.soundEnabled)}
             onAddDailyTask={(title, dateStr, priority) => handleSaveDailyTask(title, dateStr, priority)}
           />
         </motion.div>
 
-        {/* Navigasi / Tab Switcher Cepat Fitur Produktivitas Margono (Tugas, Habit, Time Tracker) */}
-        <div className="p-2 sm:p-2.5 rounded-2xl bg-white/85 dark:bg-slate-900/85 border border-slate-200/90 dark:border-slate-800 shadow-sm backdrop-blur-md">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 px-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0" />
-              <h3 className="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white truncate">
-                Panel Produktivitas
-              </h3>
-            </div>
-
-            {/* Segmented Controls: 6 Tab dengan warna tenang & serasi */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60">
-              {/* Tab 1: Pekerjaan Saya (Indigo sesuai blok Pekerjaan Saya) */}
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound(appState.soundEnabled);
-                  setActiveFeatureSection('tasks');
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeFeatureSection === 'tasks'
-                    ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
+        {/* Panel Produktivitas: Segmented Tab Switcher */}
+        <nav aria-label="Panel Produktivitas" className="p-1.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1">
+            {/* Tab 1: Pekerjaan Saya (Indigo sesuai blok Pekerjaan Saya) */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound(appState.soundEnabled);
+                setActiveFeatureSection('tasks');
+              }}
+              className={`h-10 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeFeatureSection === 'tasks'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+              }`}
+            >
+              <ListTodo className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Pekerjaan Saya</span>
+              <span
+                className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                  activeFeatureSection === 'tasks' ? 'text-indigo-100' : 'text-slate-400 dark:text-slate-500'
                 }`}
               >
-                <ListTodo className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Pekerjaan Saya</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
-                    activeFeatureSection === 'tasks'
-                      ? 'bg-white/20 text-white'
-                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {pendingDailyCount}
-                </span>
-              </button>
+                {pendingDailyCount}
+              </span>
+            </button>
 
-              {/* Tab 2: Habit Tracker */}
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound(appState.soundEnabled);
-                  setActiveFeatureSection('habit');
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeFeatureSection === 'habit'
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
+            {/* Tab 2: Habit Tracker */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound(appState.soundEnabled);
+                setActiveFeatureSection('habit');
+              }}
+              className={`h-10 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeFeatureSection === 'habit'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+              }`}
+            >
+              <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Habit Tracker</span>
+              <span
+                className={`text-[11px] font-mono tabular-nums shrink-0 ${
+                  activeFeatureSection === 'habit' ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400 dark:text-slate-500'
                 }`}
               >
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Habit Tracker</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
-                    activeFeatureSection === 'habit'
-                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
-                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  {appState.habits.length}
-                </span>
-              </button>
+                {appState.habits.length}
+              </span>
+            </button>
 
-              {/* Tab 3: Time Tracker */}
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound(appState.soundEnabled);
-                  setActiveFeatureSection('time');
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeFeatureSection === 'time'
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
-                }`}
-              >
-                <Clock className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Time Tracker</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
-                    activeFeatureSection === 'time'
-                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
-                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  24 Jam
-                </span>
-              </button>
+            {/* Tab 3: Time Tracker */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound(appState.soundEnabled);
+                setActiveFeatureSection('time');
+              }}
+              className={`h-10 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeFeatureSection === 'time'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+              }`}
+            >
+              <Clock className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Time Tracker</span>
+            </button>
 
-              {/* Tab 4: Jurnal Pribadi */}
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound(appState.soundEnabled);
-                  setActiveFeatureSection('journal');
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeFeatureSection === 'journal'
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
-                }`}
-              >
-                <BookOpen className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Jurnal Pribadi</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
-                    activeFeatureSection === 'journal'
-                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
-                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  Refleksi
-                </span>
-              </button>
+            {/* Tab 4: Jurnal Pribadi */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound(appState.soundEnabled);
+                setActiveFeatureSection('journal');
+              }}
+              className={`h-10 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeFeatureSection === 'journal'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+              }`}
+            >
+              <BookOpen className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Jurnal Pribadi</span>
+            </button>
 
-              {/* Tab 5: Grafik Doughnut & Pie Chart Tracker */}
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound(appState.soundEnabled);
-                  setActiveFeatureSection('analytics');
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeFeatureSection === 'analytics'
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
-                }`}
-              >
-                <PieChart className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Grafik Tracker</span>
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold shrink-0 ${
-                    activeFeatureSection === 'analytics'
-                      ? 'bg-white/20 dark:bg-slate-900/15 text-white dark:text-slate-900'
-                      : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
-                  }`}
-                >
-                  Chart
-                </span>
-              </button>
+            {/* Tab 5: Grafik Tracker */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound(appState.soundEnabled);
+                setActiveFeatureSection('analytics');
+              }}
+              className={`h-10 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeFeatureSection === 'analytics'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+              }`}
+            >
+              <PieChart className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Grafik Tracker</span>
+            </button>
 
-              {/* Tab 6: Tampilkan Semua */}
-              <button
-                type="button"
-                onClick={() => {
-                  playClickSound(appState.soundEnabled);
-                  setActiveFeatureSection('all');
-                }}
-                className={`py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 flex items-center justify-center gap-1.5 cursor-pointer ${
-                  activeFeatureSection === 'all'
-                    ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-sm'
-                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/80 dark:hover:bg-slate-700/70'
-                }`}
-              >
-                <Layers className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Semua Fitur</span>
-              </button>
-            </div>
+            {/* Tab 6: Semua Fitur */}
+            <button
+              type="button"
+              onClick={() => {
+                playClickSound(appState.soundEnabled);
+                setActiveFeatureSection('all');
+              }}
+              className={`h-10 px-3 rounded-xl text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap ${
+                activeFeatureSection === 'all'
+                  ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/70'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5 shrink-0" />
+              <span className="truncate">Semua Fitur</span>
+            </button>
           </div>
-        </div>
+        </nav>
 
         {/* Transisi Fade-In Halus Saat Pengguna Berpindah Antara Section Tugas, Habit, dan Time Tracker */}
         <AnimatePresence mode="wait">
@@ -1513,21 +1471,18 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="mt-12 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-6">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400 font-body">
-          <p className="flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-sky-500" />
-            <strong>My Journey Margono Wibowo</strong> &copy; 2026. Jurnal Pribadi, Habit & Time Tracker.
+      <footer className="mt-10 border-t border-slate-200/80 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 py-5">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400 font-body">
+          <p>
+            <strong className="text-slate-700 dark:text-slate-200">My Journey · Margono Wibowo</strong> &copy; 2026
           </p>
-          <div className="flex items-center gap-4">
-            <span>Fokus, Konsisten & Tepat Waktu</span>
-            <button
-              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="hover:text-sky-600 dark:hover:text-sky-400 transition-colors cursor-pointer"
-            >
-              Kembali ke Atas &uarr;
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            className="hover:text-slate-900 dark:hover:text-white transition-colors cursor-pointer"
+          >
+            Kembali ke Atas &uarr;
+          </button>
         </div>
       </footer>
 
